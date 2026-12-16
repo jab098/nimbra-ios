@@ -24,6 +24,16 @@ struct NotificationSettingsView: View {
                 .disabled(!app.preferences.notifications)
                 SettingsToggleRow(title: Text("Play a sound"), icon: .bell, isOn: app.preference(\.notificationSound))
                     .disabled(!app.preferences.notifications)
+                if app.preferences.notifications && app.preferences.notificationSound {
+                    SettingsMenuRow(
+                        title: Text("Notification sound"), icon: .bell,
+                        options: NotificationSoundOption.allCases,
+                        selection: Binding { app.notificationSoundOption } set: { choice in
+                            choice.preview()
+                            Task { await app.setNotificationSound(choice) }
+                        }
+                    ) { Text($0.label) }
+                }
                 SettingsToggleRow(title: Text("Badge app icon"), icon: .inbox, isOn: app.preference(\.badge))
                 // What the number counts: mail a filter files away is in a folder, not the inbox.
                 SettingsMenuRow(

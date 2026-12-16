@@ -27,6 +27,7 @@ extension AppModel {
     /// Reads again whether iOS lets Nimbra notify, and the per-account switches.
     func loadNotificationSettings() async {
         notificationsMuted = notificationStore.muted
+        notificationSoundOption = NotificationSoundOption.from(savedName: notificationStore.soundName)
         notificationPermission = await notifier.permission()
     }
 
@@ -51,6 +52,14 @@ extension AppModel {
     /// Whether an account's new mail and snoozes notify (its switch in Settings).
     func notifies(_ account: Account.ID) -> Bool {
         !notificationsMuted.contains(account)
+    }
+
+    /// Settings › Notifications › Notification sound: kept, then the snoozes' returns and
+    /// the push snapshot (what the extension plays) follow it.
+    func setNotificationSound(_ option: NotificationSoundOption) async {
+        notificationSoundOption = option
+        notificationStore.soundName = option.rawValue
+        await notificationPreferencesChanged()
     }
 
     func setNotifies(_ on: Bool, for account: Account.ID) async {
@@ -86,6 +95,7 @@ extension AppModel {
         guard let preferences = await engine(work: { $0.preferences() }) else { return }
         let store = notificationStore
         for account in accounts.map(\.id) where only?.contains(account) ?? true {
+            if Task.isCancelled { break }
             let cursor = store.cursor(account)
             guard let result = await checkForChanges(account, cursor: cursor) else {
                 PushLog.logger.notice("check: an account failed")
@@ -98,13 +108,13 @@ extension AppModel {
             if result.expired, let key = shownInbox(of: account) {
                 await refresh(key)
             }
-            var notes = MailNotification.newMail(result, account: account, muted: !notifies(account), sound: preferences.notificationSound)
+            var notes = MailNotification.newMail(result, account: account, muted: !notifies(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
             // MARK: Push: a live Microsoft push shows this account's new inbox mail itself;
             // what was filed in its own folders (Notify about: All folders) is the app's to show.
             if pushShows(account), !notes.isEmpty {
                 let (inbox, elsewhere) = MailNotification.split(result)
                 holdForPush(inbox, account: account)
-                notes = MailNotification.newMail(elsewhere, account: account, muted: !notifies(account), sound: preferences.notificationSound)
+                notes = MailNotification.newMail(elsewhere, account: account, muted: !notifies(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
             }
             PushLog.logger.notice("check: \(notes.count, privacy: .public) to post, permission \(String(describing: self.notificationPermission), privacy: .public)")
             guard !notes.isEmpty else { continue }
@@ -125,18 +135,7 @@ extension AppModel {
     /// a refresh) the radio is often resting, and the engine's sockets do not wake it.
     /// A read, so asking again changes nothing. Network.
     private func checkForChanges(_ account: Account.ID, cursor: String?) async -> SyncResult? {
-        guard let host else { return nil }
-        let work: @Sendable (any MailEngine) throws -> SyncResult = { try $0.checkForChanges(accountId: account, cursor: cursor) }
-        do throws(MailError) {
-            return try await host.call(work)
-        } catch .offline {
-            PushLog.logger.notice("check: offline, waking the network")
-            await networkAvailable(serverHosts(of: [account]))
-            return await engine(for: account, work: work)
-        } catch {
-            handle(error, account: account, report: false)
-            return nil
-        }
+        await engineWakingNetwork(for: account) { try $0.checkForChanges(accountId: account, cursor: cursor) }
     }
 
     /// The servers `ids` reach first (a sign-in's renewal, then its mail), to wake the
@@ -170,7 +169,7 @@ extension AppModel {
             notificationStore.scheduledReturns = []
             return
         }
-        let returns = MailNotification.returns(snoozed, now: clock.now(), muted: notificationsMuted, sound: preferences.notificationSound)
+        let returns = MailNotification.returns(snoozed, now: clock.now(), muted: notificationsMuted, sound: preferences.notificationSound, soundName: notificationStore.soundName)
         let wanted = Set(returns.map(\.id))
         notifier.withdraw(pending: pending.filter { !wanted.contains($0) }, delivered: [])
         for note in returns { await notifier.post(note) }
@@ -188,8 +187,9 @@ extension AppModel {
         var woken: [(account: Account.ID, thread: SnoozedThread)] = []
         var answered: [String] = []
         for account in accounts.map(\.id) {
+            if Task.isCancelled { break }
             let now = clock.now().milliseconds
-            let outcome = await engine(for: account) { engine -> ([SnoozedThread], [SnoozedThread], [SnoozedThread]) in
+            let outcome = await engineWakingNetwork(for: account) { engine -> ([SnoozedThread], [SnoozedThread], [SnoozedThread]) in
                 let due = try engine.snoozed(accountId: account).filter { $0.untilMs <= now }
                 let back = try engine.wakeDue(accountId: account)
                 let left = try engine.snoozed(accountId: account)
@@ -210,7 +210,7 @@ extension AppModel {
         var scheduled = notificationStore.scheduledReturns
         let canNotify = preferences.notifications && notificationPermission == .allowed
         for item in woken {
-            let note = MailNotification.snoozeReturn(item.thread, account: item.account, sound: preferences.notificationSound)
+            let note = MailNotification.snoozeReturn(item.thread, account: item.account, sound: preferences.notificationSound, soundName: notificationStore.soundName)
             if scheduled.remove(note.id) == nil, canNotify, notifies(note.account) {
                 await notifier.post(note)
             }
@@ -286,6 +286,7 @@ extension AppModel {
         let showing = Set(await notifier.delivered().filter { !$0.isReturn }.compactMap { MailNotification.parse($0.id)?.account })
         guard !showing.isEmpty else { return }
         for account in showing {
+            if Task.isCancelled { break }
             if let key = shownInbox(of: account) { await refresh(key) }
         }
         await withdrawReadNotifications()

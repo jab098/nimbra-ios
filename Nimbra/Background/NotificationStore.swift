@@ -20,6 +20,7 @@ nonisolated final class NotificationStore: @unchecked Sendable {
         static let scheduled = "Notifications.ScheduledReturns"
         static let waiting = "Notifications.WaitingForPush"
         static let buttons = "Notifications.Buttons"
+        static let soundName = "Notifications.SoundName"
         static func cursor(_ account: Account.ID) -> String { "Notifications.Cursor.\(account)" }
     }
 
@@ -53,6 +54,13 @@ nonisolated final class NotificationStore: @unchecked Sendable {
     var buttons: [NotificationButton] {
         get { defaults.stringArray(forKey: Key.buttons).map(NotificationButton.saved) ?? NotificationButton.standard }
         set { defaults.set(newValue.map(\.rawValue), forKey: Key.buttons) }
+    }
+
+    /// The notification sound chosen in Settings, by file (`NotificationSoundOption`);
+    /// Nimbra's chime until one is chosen.
+    var soundName: String {
+        get { defaults.string(forKey: Key.soundName) ?? NotificationSoundOption.nimbraChime.rawValue }
+        set { defaults.set(newValue, forKey: Key.soundName) }
     }
 
     /// Where `check_for_changes` reads from next for an account.
