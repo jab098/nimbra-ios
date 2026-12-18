@@ -199,9 +199,12 @@ struct FirstSyncTests {
     }
 
     @Test func clearingKeptMailForgetsWhatWasListed() async {
-        let app = Fixture.app(FakeEngine(accounts: [Fixture.gmail]))
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let app = Fixture.app(engine)
         app.firstSyncStore.markLoaded("g1")
         await app.reloadAccounts()
+        // Clearing lists the inbox again, which would mark it listed: offline, it can't.
+        engine.fail("refreshMailbox", with: .Offline)
         await app.clearKeptMail()
         #expect(!app.firstSyncStore.hasLoaded("g1"))
     }
