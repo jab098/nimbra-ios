@@ -9,6 +9,9 @@ struct ThreadColumn: View {
     @Binding var selection: MailThread.ID?
     /// Shown on its own, over the whole screen (03 · Thread).
     let isFullScreen: Bool
+    /// Whether the sidebar sits beside the list, so the button hiding the columns hides it
+    /// too; where it floats (or is hidden), the button hides the list alone.
+    let hidesSidebar: Bool
     /// Hides the sidebar and the list, leaving the thread on its own; nil where the bar has
     /// no room for its button (portrait, whose sidebar floats over the columns anyway).
     let hideColumns: (() -> Void)?
@@ -81,7 +84,7 @@ struct ThreadColumn: View {
             // On its own glass before Done: the sidebar and the list go, the thread stays.
             ToolbarItem(placement: .topBarLeading) {
                 Button(action: hideColumns) {
-                    Label { Text("Hide sidebar and list") } icon: { Icon(.sidebar) }
+                    Label { Text(hidesSidebar ? "Hide sidebar and list" : "Hide list") } icon: { Icon(.sidebar) }
                 }
             }
             ToolbarSpacer(.fixed, placement: .topBarLeading)
