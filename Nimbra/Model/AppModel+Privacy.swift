@@ -11,12 +11,14 @@ extension AppModel {
     func clearKeptMail() async {
         guard !isClearingKeptMail else { return }
         isClearingKeptMail = true
-        defer { isClearingKeptMail = false }
+        await waitForListingOperations()
         await engine { engine in
             engine.clearKeptMail()
             try engine.clearAvatarCache()
         }
         pictures.clear()
+        for account in accounts { firstSyncStore.clearKeptListings(account.id) }
+        firstSyncing.removeAll()
         listings = [:]
         opened = [:]
         snoozedThreads = [:]
@@ -35,6 +37,8 @@ extension AppModel {
         await systemContacts.reset()
         // A chosen picture is kept; the others come back as the engine has them.
         await reloadAccountPhotos()
+        isClearingKeptMail = false
         await showInbox()
+        if showsEveryAccount, inboxKey != .allInboxes { await showAllInboxes() }
     }
 }

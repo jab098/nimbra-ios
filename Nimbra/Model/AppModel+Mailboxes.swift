@@ -98,31 +98,72 @@ extension AppModel {
 
     /// A mailbox: what the device keeps at once, then brought up to date.
     func show(_ key: ListingKey) async {
-        if listings[key] == nil { await loadCached(key) }
         await refresh(key)
     }
 
     /// A mailbox as kept on the device. Disk.
-    func loadCached(_ key: ListingKey) async {
+    private func loadCached(_ key: ListingKey, refreshID: UUID) async {
         let names = labelNames(key.account)
         guard let rows = await engine(for: key.account, work: { try $0.cachedThreads(accountId: key.account, mailbox: key.mailbox) }) else { return }
-        var listing = listings[key] ?? Listing()
+        guard var listing = listings[key], listing.refreshID == refreshID else { return }
         let threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
         listing.threads = keepingOutLeft(threads, in: key, fresh: false)
+        listing.hasReadCache = true
+        listing.hasKnownContents = !rows.isEmpty || hasKeptInbox(key)
+        if !rows.isEmpty { firstSyncStore.markKeptListing(key) }
         listings[key] = listing
         askAttachmentFlags(key)
+    }
+
+    /// A listing operation that might still be using the encrypted store.
+    private func beginListingOperation(_ key: ListingKey) -> UUID? {
+        guard !isClearingKeptMail, !clearingAccounts.contains(key.account),
+              !key.isEveryAccount || clearingAccounts.isEmpty else { return nil }
+        let id = UUID()
+        listingOperations[id] = key
+        return id
+    }
+
+    private func endListingOperation(_ id: UUID) {
+        listingOperations[id] = nil
+        for waiter in listingOperationWaiters.removeValue(forKey: id) ?? [] { waiter.resume() }
+    }
+
+    /// A listing's cache read and server refresh share one owner.
+    func beginListingRefresh(_ key: ListingKey) -> UUID? {
+        guard listings[key]?.isRefreshing != true, let id = beginListingOperation(key) else { return nil }
+        listings[key, default: Listing()].refreshID = id
+        return id
+    }
+
+    func endListingRefresh(_ key: ListingKey, id: UUID) {
+        if listings[key]?.refreshID == id { listings[key]?.refreshID = nil }
+        endListingOperation(id)
+    }
+
+    /// The engine keeps refreshed listings and their pages before returning their rows.
+    /// Let outstanding operations finish before clearing the mail they might still write.
+    func waitForListingOperations(_ account: Account.ID? = nil) async {
+        let ids = listingOperations.filter { _, key in
+            account == nil || key.account == account || key.isEveryAccount
+        }.map(\.key)
+        for id in ids where listingOperations[id] != nil {
+            await withCheckedContinuation { listingOperationWaiters[id, default: []].append($0) }
+        }
     }
 
     /// Brings a mailbox up to date with the server and lists it from the device again,
     /// with the account's counts and labels. Network.
     func refresh(_ key: ListingKey) async {
-        guard listings[key]?.isRefreshing != true else { return }
-        listings[key, default: Listing()].isRefreshing = true
-        defer { listings[key]?.isRefreshing = false }
+        guard let refreshID = beginListingRefresh(key) else { return }
+        defer { endListingRefresh(key, id: refreshID) }
+        if listings[key]?.needsCache == true { await loadCached(key, refreshID: refreshID) }
+        guard listings[key]?.refreshID == refreshID else { return }
         let started = clock.now()
         // MARK: First sync
         let isInbox = key.mailbox == .inbox
-        if isInbox { await checkFirstSync(key.account) }
+        if isInbox { await checkFirstSync(key.account, refreshID: refreshID) }
+        guard listings[key]?.refreshID == refreshID else { return }
 
         let labelIDs = countedLabels(key.account)
         let fetched = await engine(for: key.account) { engine -> (ThreadPage, [NimbraCore.ThreadRow], [MailboxEntry], [LabelCount]) in
@@ -140,8 +181,10 @@ extension AppModel {
                 ?? engine.cachedCounts(accountId: key.account)
             return (page, rows, boxes, counts)
         }
+        guard listings[key]?.refreshID == refreshID else { return }
         if isInbox { finishFirstSync(key.account, loaded: fetched != nil) }
         guard let (page, rows, boxes, counts) = fetched else { return }
+        firstSyncStore.markKeptListing(key)
         reached(key.account)
         if key.mailbox == .inbox { inboxCurrentSince[key.account] = started }
         mailboxes[key.account] = boxes
@@ -158,9 +201,13 @@ extension AppModel {
 
     /// The next page of a mailbox, kept after what is listed. Network.
     func loadMore(_ key: ListingKey) async {
-        guard let listing = listings[key], let page = listing.nextPage, !listing.isLoadingMore else { return }
+        guard let listing = listings[key], let page = listing.nextPage, !listing.isLoadingMore,
+              let operationID = beginListingOperation(key) else { return }
         listings[key]?.isLoadingMore = true
-        defer { listings[key]?.isLoadingMore = false }
+        defer {
+            listings[key]?.isLoadingMore = false
+            endListingOperation(operationID)
+        }
         guard let more = await engine(for: key.account, work: { try $0.loadMore(accountId: key.account, mailbox: key.mailbox, page: page) }) else { return }
         reached(key.account)
         let names = labelNames(key.account)

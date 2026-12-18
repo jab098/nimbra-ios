@@ -47,7 +47,7 @@ struct InboxView: View {
                                 .padding(.bottom, 24)
                                 .task { await app.loadMoreInbox() }
                         }
-                    } else if listing?.isFresh == true {
+                    } else if listing?.hasContents == true {
                         // Inbox zero fills the screen behind the bar and chips (below).
                         EmptyView()
                     } else {
@@ -69,7 +69,7 @@ struct InboxView: View {
             // so Inbox zero behind it is laid out on the screen.
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
-                if threads.isEmpty, listing?.isFresh == true {
+                if threads.isEmpty, listing?.hasContents == true {
                     InboxZeroView(pull: pulled)
                 } else {
                     Color.bgList

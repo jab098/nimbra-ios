@@ -95,16 +95,23 @@ extension AppModel {
     func clearAccountMail(_ id: Account.ID) async -> Bool {
         guard !clearingAccounts.contains(id) else { return false }
         clearingAccounts.insert(id)
-        defer { clearingAccounts.remove(id) }
-        guard await engine(for: id, report: true, work: { try $0.clearAccountMail(accountId: id) }) != nil else { return false }
-        listings = listings.filter { $0.key.account != id }
+        await waitForListingOperations(id)
+        guard await engine(for: id, report: true, work: { try $0.clearAccountMail(accountId: id) }) != nil else {
+            clearingAccounts.remove(id)
+            return false
+        }
+        firstSyncStore.clearKeptListings(id)
+        firstSyncing.remove(id)
+        listings = listings.filter { $0.key.account != id && !$0.key.isEveryAccount }
         opened = opened.filter { $0.key.account != id }
         snoozedThreads[id] = nil
         blockedSenders[id] = nil
         // A chosen picture stays; the provider's comes back as the engine has it.
         if !chosenPictures.contains(id) { accountPhotos[id] = nil }
         await loadStorage()
-        if accountID == id || showsEveryAccount { await showInbox() }
+        clearingAccounts.remove(id)
+        if accountID == id || isInboxMerged { await showInbox() }
+        if showsEveryAccount, inboxKey != .allInboxes { await showAllInboxes() }
         return true
     }
 }
