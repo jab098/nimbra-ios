@@ -38,6 +38,7 @@ struct MainTabView: View {
         }
         // The bar shrinks while a list scrolls down, as Apple's own apps' do.
         .tabBarMinimizeBehavior(.onScrollDown)
+        .onAppear { app.mergesInboxByDefault = true }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onWindowSizeChange { windowWidth = $0.width }
         // A tapped notification's thread opens in the Inbox (`InboxView` pushes it), also
@@ -91,8 +92,6 @@ struct MainTabView: View {
         .environment(\.inboxZeroIsBare, (windowWidth ?? 0) > Self.widestPhone)
         .environment(\.threadActionsAreCompact, isNarrow)
         .environment(\.tabReselections, reselections[tab] ?? 0)
-        // The iPhone's Inbox is every account's.
-        .onAppear { app.inboxMergesAccounts = true }
     }
 
     /// As wide as an iPhone (or not measured yet).

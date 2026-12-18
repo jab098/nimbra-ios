@@ -20,6 +20,12 @@ extension AppModel {
         if accountID == nil || !accounts.contains(where: { $0.id == accountID }) {
             accountID = (accounts.first(where: \.isDefault) ?? accounts.first)?.id
         }
+        if accounts.isEmpty {
+            allInboxesSelected = nil
+        } else if accounts.count == 1, allInboxesSelected == true {
+            allInboxesSelected = false
+            keepPlace()
+        }
         let ids = Set(accounts.map(\.id))
         listings = listings.filter { ids.contains($0.key.account) }
         signedOut.formIntersection(ids)
@@ -27,13 +33,17 @@ extension AppModel {
             await loadMailboxes(account.id)
             await loadCachedCounts(account.id)
         }
+        if showsEveryAccount, !inboxHasSplit, accounts.allSatisfy({ mailboxes[$0.id] != nil }) { split = nil }
     }
 
     /// Shows another account's inbox: from the device at once, then up to date.
-    func selectAccount(_ id: Account.ID) async {
-        guard id != accountID, accounts.contains(where: { $0.id == id }) else { return }
+    func selectAccount(_ id: Account.ID, wholeInbox: Bool = false) async {
+        guard accounts.contains(where: { $0.id == id }) else { return }
+        let previous = inboxKey
+        allInboxesSelected = false
         accountID = id
-        await showInbox()
+        if wholeInbox { split = nil }
+        if inboxKey != previous { await showInbox() }
     }
 
     /// Settings › Composing › Send new messages from: the account a new message is from

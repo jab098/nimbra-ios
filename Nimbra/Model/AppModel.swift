@@ -31,7 +31,7 @@ final class AppModel {
     /// The account the inbox shows. Another one starts at its whole Inbox.
     var accountID: Account.ID? {
         didSet {
-            if accountID != oldValue { split = nil }
+            if accountID != oldValue, !showsEveryAccount { split = nil }
             keepPlace()
         }
     }
@@ -200,13 +200,22 @@ final class AppModel {
     /// What was asked, and what came back, by row at its date: a thread that changes is
     /// asked about again, and a row listed again keeps its answer.
     @ObservationIgnored var filesAsked: [FilesAsked: Bool?] = [:]
-    /// Mailboxes shows every account's mailboxes: All inboxes is the one selected there.
-    var showsEveryAccount = false
-    /// The Inbox tab lists every account's inbox (the iPhone's, set by its layout); the
-    /// iPad's lists the account picked, with All inboxes beside it in the sidebar.
-    var inboxMergesAccounts = false {
+    /// The inbox the user picked. Nil lets the layout choose its usual inbox.
+    var allInboxesSelected: Bool?
+    /// Mailboxes and the sidebar show every account's mailboxes when All inboxes was picked.
+    var showsEveryAccount: Bool {
+        get { allInboxesSelected == true && accounts.count > 1 }
+        set { selectInboxScope(newValue, wholeInbox: newValue) }
+    }
+    /// The Inbox tab lists every account's inbox, or the account picked.
+    var inboxMergesAccounts: Bool {
+        get { allInboxesSelected ?? mergesInboxByDefault }
+        set { selectInboxScope(newValue) }
+    }
+    /// The compact iPhone's default is every account's inbox; the wider layouts open the account's.
+    var mergesInboxByDefault = false {
         didSet {
-            guard inboxMergesAccounts != oldValue, phase == .signedIn else { return }
+            guard allInboxesSelected == nil, mergesInboxByDefault != oldValue, phase == .signedIn else { return }
             Task { await showInbox() }
         }
     }
@@ -366,10 +375,10 @@ final class AppModel {
         }
         let place = restoreAccount()
         await reloadAccounts()
+        restoreSplit(place)
         phase = accounts.isEmpty ? .welcome : .signedIn
         // Gmail's Send mail as addresses and JMAP identities, for From, while the inbox comes up.
         Task { await refreshListedAliases() }
-        restoreSplit(place)
         await showInbox()
     }
 

@@ -18,10 +18,14 @@ struct RegularSplitView: View {
     @State private var showsSidebar = true
     /// The sidebar floating over the list, in portrait.
     @State private var floatsSidebar = false
-    @State private var list = ListChoice.inbox
+    @State private var list: ListChoice
     @State private var selection: MailThread.ID?
     @State private var isThreadFullScreen = RegularSplitView.fullScreenAtLaunch
     @State private var isLandscape = true
+
+    init(list: ListChoice) {
+        _list = State(initialValue: list)
+    }
 
     var body: some View {
         Group {
@@ -50,6 +54,12 @@ struct RegularSplitView: View {
         .onChange(of: list) { _, _ in
             selection = app.threads(in: list).first?.id
             withAnimation(.smooth) { floatsSidebar = false }
+        }
+        .onChange(of: app.showsEveryAccount) { _, every in
+            if !every, case .listing(let key) = list, key.isEveryAccount { list = .inbox }
+        }
+        .onChange(of: app.regularInboxList) { previous, current in
+            if list == previous { list = current }
         }
         // All inboxes picked again at Inbox zero: no list shows to bring it up to date.
         .task(id: list) {
@@ -86,8 +96,7 @@ struct RegularSplitView: View {
         // ↓ ↑, ⌦ ⌘⌫ and Esc beside the menu's keys, outside the columns' stacks.
         .background { MailKeyAlternates() }
         .task { await demoLaunch() }
-        // The iPad's Inbox is the account's; All inboxes is its own in the sidebar.
-        .onAppear { app.inboxMergesAccounts = false }
+        .onAppear { app.mergesInboxByDefault = false }
     }
 
     // MARK: Columns

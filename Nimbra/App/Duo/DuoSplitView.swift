@@ -34,7 +34,11 @@ struct DuoSplitView: View {
             }
         }
         .background(Color.bgList.ignoresSafeArea())
+        .onAppear { app.mergesInboxByDefault = false }
         .onWindowSizeChange { window = $0 }
+        .onChange(of: app.showsEveryAccount) { _, every in
+            if !every, mailbox?.isEveryAccount == true { mailbox = nil }
+        }
         // A tapped notification's thread opens beside the Inbox.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
             guard let notified else { return }

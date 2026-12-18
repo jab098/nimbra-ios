@@ -77,7 +77,7 @@ struct SidebarView: View {
         if app.accounts.count > 1 {
             SidebarRow(
                 icon: .mail, title: Text("All inboxes"), count: app.allInboxesUnread,
-                isSelected: list == .listing(.allInboxes)
+                isSelected: app.showsEveryAccount && list == app.regularInboxList
             ) {
                 app.showsEveryAccount = true
                 list = .listing(.allInboxes)
@@ -91,11 +91,9 @@ struct SidebarView: View {
                 title: Text(verbatim: account.nickname.isEmpty ? account.email : account.nickname), count: app.inboxUnread(account.id),
                 isSelected: !app.showsEveryAccount && account.id == app.accountID
             ) {
-                app.showsEveryAccount = false
                 list = .inbox
                 Task {
-                    await app.selectAccount(account.id)
-                    await app.selectSplit(nil)
+                    await app.selectAccount(account.id, wholeInbox: true)
                 }
             } leading: {
                 AccountAvatar(account: account, size: 24, initialsSize: 9)

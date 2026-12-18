@@ -72,14 +72,15 @@ extension View {
     /// Selecting in the list `key`: the actions' bar at its foot while selecting (over the
     /// tab bar's place, which slides away, when `sitsOnTabBar`), the sheets and questions
     /// those actions open, and the selection ended when the list goes or changes.
-    func selectsThreads(in key: ListingKey?, sitsOnTabBar: Bool) -> some View {
-        modifier(SelectionBar(key: key, sitsOnTabBar: sitsOnTabBar))
+    func selectsThreads(in key: ListingKey?, sitsOnTabBar: Bool, filtersInbox: Bool = true) -> some View {
+        modifier(SelectionBar(key: key, sitsOnTabBar: sitsOnTabBar, filtersInbox: filtersInbox))
     }
 }
 
 private struct SelectionBar: ViewModifier {
     let key: ListingKey?
     let sitsOnTabBar: Bool
+    let filtersInbox: Bool
     @Environment(AppModel.self) private var app
     /// The tabs' toast, shown over the bar rather than on it.
     @Environment(\.threadToastHost) private var toastHost
@@ -156,13 +157,13 @@ private struct SelectionBar: ViewModifier {
             // `-Select 3`: the list opens selecting, its first three picked, for screenshots.
             .task(id: key) {
                 guard let key, let count = DemoLaunch.string("Select").flatMap(Int.init), app.selection?.key != key else { return }
-                for _ in 0..<50 where app.selectableThreads(in: key).isEmpty {
+                for _ in 0..<50 where app.selectableThreads(in: key, filtersInbox: filtersInbox).isEmpty {
                     try? await Task.sleep(for: .milliseconds(100))
                 }
                 // Another list took its place meanwhile (the merged Inbox): that one's task picks.
                 guard !Task.isCancelled else { return }
-                let ids = app.selectableThreads(in: key).prefix(count).map(\.id)
-                app.beginSelecting(in: key)
+                let ids = app.selectableThreads(in: key, filtersInbox: filtersInbox).prefix(count).map(\.id)
+                app.beginSelecting(in: key, filtersInbox: filtersInbox)
                 for id in ids { app.toggleSelected(id) }
             }
             #endif

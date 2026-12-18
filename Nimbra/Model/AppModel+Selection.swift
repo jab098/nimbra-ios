@@ -16,15 +16,15 @@ extension AppModel {
     }
 
     /// The threads a list shows, in its order: the Inbox's as its filter lets through.
-    func selectableThreads(in key: ListingKey) -> [MailThread] {
+    func selectableThreads(in key: ListingKey, filtersInbox: Bool = true) -> [MailThread] {
         let threads = listings[key]?.threads ?? []
-        return key == inboxKey ? inboxFilter.apply(threads) : threads
+        return filtersInbox && key == inboxKey ? inboxFilter.apply(threads) : threads
     }
 
     /// What is picked and still listed, in the list's order.
     var selectedThreads: [MailThread] {
         guard let selection, !selection.ids.isEmpty else { return [] }
-        return selectableThreads(in: selection.key).filter { selection.ids.contains($0.id) }
+        return selectableThreads(in: selection.key, filtersInbox: selection.filtersInbox).filter { selection.ids.contains($0.id) }
     }
 
     func isSelected(_ id: MailThread.ID) -> Bool {
@@ -34,13 +34,13 @@ extension AppModel {
     /// Every thread the list shows is picked.
     var isAllSelected: Bool {
         guard let selection else { return false }
-        let threads = selectableThreads(in: selection.key)
+        let threads = selectableThreads(in: selection.key, filtersInbox: selection.filtersInbox)
         return !threads.isEmpty && threads.allSatisfy { selection.ids.contains($0.id) }
     }
 
     /// Starts selecting in `key`, with `id` picked (a row's Select).
-    func beginSelecting(in key: ListingKey, with id: MailThread.ID? = nil) {
-        selection = ThreadSelection(key: key, ids: id.map { [$0] } ?? [], anchor: id)
+    func beginSelecting(in key: ListingKey, with id: MailThread.ID? = nil, filtersInbox: Bool = true) {
+        selection = ThreadSelection(key: key, filtersInbox: filtersInbox, ids: id.map { [$0] } ?? [], anchor: id)
     }
 
     /// Cancel, Escape, or an action taken: nothing is picked any more.
@@ -60,7 +60,7 @@ extension AppModel {
     /// there is none to extend from). The anchor stays, as in a Mac list.
     func extendSelection(to id: MailThread.ID) {
         guard var selection else { return }
-        let ids = selectableThreads(in: selection.key).map(\.id)
+        let ids = selectableThreads(in: selection.key, filtersInbox: selection.filtersInbox).map(\.id)
         guard let anchor = selection.anchor, let from = ids.firstIndex(of: anchor), let to = ids.firstIndex(of: id) else {
             toggleSelected(id)
             return
@@ -78,14 +78,15 @@ extension AppModel {
     /// `selectAllMost`. Stops when the selection changes meanwhile (another list, a row
     /// unpicked, Cancel). Network.
     func selectAll() async {
-        guard let key = selection?.key else { return }
-        var picked = pickAll(in: key)
+        guard let current = selection else { return }
+        let key = current.key
+        var picked = pickAll(in: key, filtersInbox: current.filtersInbox)
         while picked < Self.selectAllMost, listings[key]?.nextPage != nil {
             await loadMoreListing(key)
             // Changed meanwhile: what the person did since wins.
-            guard selection?.key == key, selection?.ids.count == picked else { return }
+            guard selection?.key == key, selection?.filtersInbox == current.filtersInbox, selection?.ids.count == picked else { return }
             let before = picked
-            picked = pickAll(in: key)
+            picked = pickAll(in: key, filtersInbox: current.filtersInbox)
             // Nothing more came (offline, or the page failed): stop rather than ask again.
             if picked == before { break }
         }
@@ -96,8 +97,8 @@ extension AppModel {
 
     /// Picks what the list shows now (at most `selectAllMost`); how many are picked.
     @discardableResult
-    private func pickAll(in key: ListingKey) -> Int {
-        let ids = selectableThreads(in: key).prefix(Self.selectAllMost).map(\.id)
+    private func pickAll(in key: ListingKey, filtersInbox: Bool) -> Int {
+        let ids = selectableThreads(in: key, filtersInbox: filtersInbox).prefix(Self.selectAllMost).map(\.id)
         selection?.ids = Set(ids)
         return selection?.ids.count ?? 0
     }
