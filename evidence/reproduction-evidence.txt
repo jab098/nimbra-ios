@@ -1,0 +1,47 @@
+The test-only view uses the production BalancedLines Layout and a subview that becomes taller below 101 pt. Only measurement events from built-in sample/test data are included.
+
+Baseline: real SwiftUI layout at 101.5 pt, iPhone 18 Pro simulator
+[WATCHDOG] 64825.348 balanced.begin #1 width=101.5 height=20.0
+[WATCHDOG] 64825.348 balanced.step #1 low=81.0 high=101.5 middle=91.0
+[WATCHDOG] 64825.348 balanced.step #2 low=91.0 high=101.5 middle=96.0
+[WATCHDOG] 64825.348 balanced.step #3 low=96.0 high=101.5 middle=98.0
+[WATCHDOG] 64825.348 balanced.step #4 low=98.0 high=101.5 middle=99.0
+[WATCHDOG] 64825.348 balanced.step #5 low=99.0 high=101.5 middle=100.0
+[WATCHDOG] 64825.348 balanced.step #6 low=100.0 high=101.5 middle=100.0
+[WATCHDOG] 64825.348 balanced.step #7 low=100.0 high=101.5 middle=100.0
+...
+[WATCHDOG] 64825.382 balanced.step #131072 low=100.0 high=101.5 middle=100.0
+[WATCHDOG] 64825.416 balanced.step #262144 low=100.0 high=101.5 middle=100.0
+[WATCHDOG] 64825.481 balanced.step #524288 low=100.0 high=101.5 middle=100.0
+[WATCHDOG] 64825.615 balanced.step #1048576 low=100.0 high=101.5 middle=100.0
+[WATCHDOG] 64825.875 balanced.step #2097152 low=100.0 high=101.5 middle=100.0
+
+Fixed: same simulator fixture
+[WATCHDOG] 64900.729 balanced.begin #1 width=101.5 height=20.0
+[WATCHDOG] 64900.729 balanced.step #1 low=81.0 high=101.5 middle=91.0
+[WATCHDOG] 64900.729 balanced.step #2 low=91.0 high=101.5 middle=96.0
+[WATCHDOG] 64900.729 balanced.step #3 low=96.0 high=101.5 middle=98.0
+[WATCHDOG] 64900.729 balanced.step #4 low=98.0 high=101.5 middle=99.0
+[WATCHDOG] 64900.729 balanced.step #5 low=99.0 high=101.5 middle=100.0
+[WATCHDOG] 64900.729 balanced.step #6 low=100.0 high=101.5 middle=101.0
+[WATCHDOG] 64900.729 balanced.begin #2 width=101.5 height=20.0
+...
+[WATCHDOG] 64900.730 balanced.step #20 low=91.0 high=101.5 middle=96.0
+[WATCHDOG] 64900.731 balanced.begin #5 width=101.5 height=20.0
+[WATCHDOG] 64900.732 layout.appeared #1 
+
+Fixed: identical fixture on physical iPhone Duo
+[WATCHDOG] 78646.615 balanced.begin #1 width=101.5 height=20.0
+[WATCHDOG] 78646.615 balanced.step #1 low=81.0 high=101.5 middle=91.0
+[WATCHDOG] 78646.615 balanced.step #2 low=91.0 high=101.5 middle=96.0
+[WATCHDOG] 78646.615 balanced.step #3 low=96.0 high=101.5 middle=98.0
+[WATCHDOG] 78646.615 balanced.step #4 low=98.0 high=101.5 middle=99.0
+[WATCHDOG] 78646.615 balanced.step #5 low=99.0 high=101.5 middle=100.0
+[WATCHDOG] 78646.615 balanced.step #6 low=100.0 high=101.5 middle=101.0
+[WATCHDOG] 78646.615 balanced.begin #2 width=101.5 height=20.0
+...
+[WATCHDOG] 78646.615 balanced.step #20 low=91.0 high=101.5 middle=96.0
+[WATCHDOG] 78646.616 balanced.begin #5 width=101.5 height=20.0
+[WATCHDOG] 78646.616 layout.appeared #1 
+
+Baseline: the simulator process was stopped manually after the layout repeatedly measured 100 pt. Fixed: each layout search advances to 101 pt and returns; the appearance callback executes.
