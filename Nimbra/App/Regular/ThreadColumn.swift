@@ -100,6 +100,11 @@ struct ThreadColumn: View {
                     .presentationCompactAdaptation(.popover)
                 }
             action("Reply", .reply) { Task { await app.startAnswer(.reply, to: id) } }
+            // Only once the latest message shows there is someone else to answer; More
+            // has it otherwise (ThreadView).
+            if app.replyAllReachesOthers(id) == true {
+                action("Reply all", .replyAll) { Task { await app.startAnswer(.replyAll, to: id) } }
+            }
             action("Forward", .forward) { Task { await app.startAnswer(.forward, to: id) } }
         }
         // ThreadView's Star and More come here, then the previous and next thread.
