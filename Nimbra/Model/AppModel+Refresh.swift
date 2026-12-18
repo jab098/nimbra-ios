@@ -11,7 +11,6 @@ extension AppModel {
         guard phase == .signedIn else { return }
         // Each account's own (its counts, what notifies); merged, the Inbox tab's after.
         let merged = inboxKey.flatMap { $0.isEveryAccount ? $0 : nil }
-        if let merged { await prepareCachedEvery(merged) }
         let keys = accounts.map { account in
             account.id == accountID && merged == nil ? inboxKey : ListingKey(account: account.id, mailbox: .inbox)
         }.compactMap(\.self)

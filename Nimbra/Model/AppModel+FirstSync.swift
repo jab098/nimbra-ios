@@ -39,10 +39,9 @@ extension AppModel {
     /// Before an account's inbox is refreshed: whether it is loading for the first time.
     /// An account with rows kept already counts as loaded, so nobody who already uses the
     /// app sees the card. Disk, once per account until it has loaded.
-    func checkFirstSync(_ account: Account.ID, refreshID: UUID) async {
+    func checkFirstSync(_ account: Account.ID) async {
         guard !firstSyncStore.hasLoaded(account), !firstSyncing.contains(account) else { return }
         guard let rows = await engine(for: account, work: { try $0.cachedThreads(accountId: account, mailbox: .inbox) }) else { return }
-        guard listings[ListingKey(account: account, mailbox: .inbox)]?.refreshID == refreshID else { return }
         if rows.isEmpty {
             firstSyncing.insert(account)
         } else {
@@ -60,9 +59,7 @@ extension AppModel {
     /// All inboxes came back: each account it listed has loaded (every one, when none
     /// failed), and any first sync still showing ends.
     func finishFirstSyncs(_ page: AllInboxesPage) {
-        let listed = page.failedAccounts == 0
-            ? Set(accounts.map(\.id))
-            : Set(page.unread.map(\.labelId)).union(page.threads.compactMap(\.accountId))
+        let listed = page.failedAccounts == 0 ? Set(accounts.map(\.id)) : Set(page.threads.compactMap(\.accountId))
         for account in listed { firstSyncStore.markLoaded(account) }
         firstSyncing.removeAll()
     }
@@ -76,15 +73,6 @@ extension AppModel {
         }
         guard firstSyncing.contains(key.account), let account = account(key.account) else { return nil }
         return FirstSyncService(account.kind)
-    }
-
-    /// Whether a successful read of this inbox's local listing can show it empty.
-    func hasKeptInbox(_ key: ListingKey) -> Bool {
-        if let kept = firstSyncStore.hasKeptListing(key) { return kept }
-        // Older installations have a first-sync flag and cached counts. Some providers
-        // only count unread mail, so require a cached zero unread count as well.
-        return key.mailbox == .inbox && firstSyncStore.hasLoaded(key.account)
-            && unread[key.account]?["INBOX"] == 0 && totals[key.account]?["INBOX"] == 0
     }
 
     /// The account is gone: so is what the device knew about its first sync.

@@ -16,13 +16,12 @@ extension AppModel {
     /// Keeps the account shown when it is still there, else shows the default.
     func reloadAccounts() async {
         guard let list = await engine(work: { $0.accounts() }) else { return }
-        let previousIDs = Set(accounts.map(\.id))
         accounts = list.map(Account.init)
         if accountID == nil || !accounts.contains(where: { $0.id == accountID }) {
             accountID = (accounts.first(where: \.isDefault) ?? accounts.first)?.id
         }
         let ids = Set(accounts.map(\.id))
-        listings = listings.filter { $0.key.isEveryAccount ? ids == previousIDs : ids.contains($0.key.account) }
+        listings = listings.filter { ids.contains($0.key.account) }
         signedOut.formIntersection(ids)
         for account in accounts {
             await loadMailboxes(account.id)
@@ -58,7 +57,6 @@ extension AppModel {
         snoozedThreads[id] = nil
         opened = opened.filter { $0.key.account != id }
         savedDrafts = savedDrafts.filter { $0.key.account != id }
-        listings = listings.filter { $0.key.account != id && !$0.key.isEveryAccount }
         forgetFirstSync(id)
         // MARK: Notifications
         notificationStore.forget(id)

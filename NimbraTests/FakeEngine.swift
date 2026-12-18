@@ -22,14 +22,7 @@ nonisolated final class FakeEngine: MailEngine {
         /// first download).
         var refreshGate: DispatchSemaphore?
         var refreshStarted: AsyncStream<String>.Continuation?
-        var allInboxesGate: DispatchSemaphore?
-        var allInboxesStarted: AsyncStream<Void>.Continuation?
-        var allInboxesPage: AllInboxesPage?
-        var clearGate: DispatchSemaphore?
-        var clearStarted: AsyncStream<Void>.Continuation?
         var more: [ListingKey: ThreadPage] = [:]
-        var moreGate: DispatchSemaphore?
-        var moreStarted: AsyncStream<Void>.Continuation?
         var counts: [String: [LabelCount]] = [:]
         var discovery: Discovery = .unknown
         /// What `discoverJmap` finds: nil, no JMAP server.
@@ -454,9 +447,6 @@ nonisolated final class FakeEngine: MailEngine {
     }
 
     func loadMore(accountId: String, mailbox: Mailbox, page: String) throws -> ThreadPage {
-        let (gate, started) = state.withLock { ($0.moreGate, $0.moreStarted) }
-        started?.yield(())
-        gate?.wait()
         try record("loadMore \(page)", "loadMore")
         return state.withLock { $0.more[ListingKey(account: accountId, mailbox: mailbox)] ?? ThreadPage(threads: [], nextPage: nil) }
     }
@@ -721,12 +711,8 @@ nonisolated final class FakeEngine: MailEngine {
     }
 
     func allInboxes(perAccount: UInt32) throws -> AllInboxesPage {
-        let (gate, started) = state.withLock { ($0.allInboxesGate, $0.allInboxesStarted) }
-        started?.yield(())
-        gate?.wait()
         try record("allInboxes \(perAccount)", "allInboxes")
         return state.withLock { state in
-            if let page = state.allInboxesPage { return page }
             let unread = Dictionary(grouping: state.allInboxes.filter(\.unread), by: { $0.accountId ?? "" })
             return AllInboxesPage(
                 threads: state.allInboxes,
@@ -892,9 +878,6 @@ nonisolated final class FakeEngine: MailEngine {
             state.allInboxes = []
             state.every = [:]
         }
-        let (gate, started) = state.withLock { ($0.clearGate, $0.clearStarted) }
-        started?.yield(())
-        gate?.wait()
     }
 
     func addSignature(accountId: String) throws -> String {

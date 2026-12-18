@@ -53,10 +53,6 @@ final class AppModel {
     @ObservationIgnored var isPlaceRestored = false
     /// The listings loaded so far, by account and mailbox.
     var listings: [ListingKey: Listing] = [:]
-    /// Listing operations still using the engine, including ones whose listing was discarded.
-    @ObservationIgnored var listingOperations: [UUID: ListingKey] = [:]
-    /// Clearing kept mail waits for refreshes that might still write to its store.
-    @ObservationIgnored var listingOperationWaiters: [UUID: [CheckedContinuation<Void, Never>]] = [:]
     /// Threads that left a listing here and are kept out of what it brings back, until
     /// the server's listing agrees (`AppModel+Left`).
     @ObservationIgnored var left: [LeftListing] = []
@@ -461,19 +457,15 @@ nonisolated struct Listing: Equatable, Sendable {
     var threads: [MailThread] = []
     /// Where the next page starts, when there is one (`loadMore`).
     var nextPage: String?
-    /// The initial cache has been read or replaced by a server result.
-    var hasReadCache = false
-    /// Enough is known about the listing to show an empty state.
-    var hasKnownContents = false
-    /// In a merged inbox, the accounts with a known listing, even if it is empty.
-    var knownAccounts: Set<Account.ID> = []
     /// Brought up to date at least once since launch.
     var isFresh = false
-    var needsCache: Bool { !hasReadCache && !isFresh }
-    /// Something to show while the server is being asked, even a known empty listing.
-    var hasContents: Bool { hasKnownContents || isFresh || !threads.isEmpty }
-    /// The refresh that owns this listing, until it ends or the listing is discarded.
-    var refreshID: UUID?
-    var isRefreshing: Bool { refreshID != nil }
+    /// What the device kept is the mailbox as it was last listed, so an empty one is
+    /// known to be empty (an inbox the device has listed before), before it is brought
+    /// up to date.
+    var isKept = false
+    /// Listed: up to date, or as kept from the last listing. Until then an empty list is
+    /// still coming (loading rows), after it is empty (Inbox zero).
+    var isListed: Bool { isFresh || isKept }
+    var isRefreshing = false
     var isLoadingMore = false
 }

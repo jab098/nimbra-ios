@@ -95,7 +95,7 @@ struct InboxList: View {
                             .padding(.bottom, 24)
                             .task { await app.loadMoreInbox() }
                     }
-                } else if listing?.hasContents != true {
+                } else if listing?.isListed != true {
                     // Rows' shapes while the first page comes, then the rows over them.
                     LoadingRows()
                         .padding(.horizontal, 8)
@@ -111,7 +111,7 @@ struct InboxList: View {
         .selectsThreads(in: app.inboxKey, sitsOnTabBar: false)
         .followsSelectedThread()
         .background {
-            if threads.isEmpty, listing?.hasContents == true {
+            if threads.isEmpty, listing?.isListed == true {
                 if showsInboxZero { InboxZeroView(pull: pulled) }
             } else {
                 Color.bgList.ignoresSafeArea()

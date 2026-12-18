@@ -72,7 +72,7 @@ its own file:
 | `ImapSetup.swift`             | 10 · IMAP setup's steps (its own `@Observable`, owned by the screen)         |
 
 **Listings.** `listings[ListingKey(account:mailbox:)]` holds a mailbox's threads as far as they are listed. `show(key)`
-loads what the device keeps (`cachedThreads`), including an inbox known to be empty, and then `refresh(key)` brings it up to date (`refreshMailbox`, then the
+loads what the device keeps (`cachedThreads`) and then `refresh(key)` brings it up to date (`refreshMailbox`, then the
 rows again from the store, the mailboxes and the counts). `loadMore(key)` adds the next page. Any mailbox works the
 same way: Starred, Sent or a label is `show(ListingKey(account: id, mailbox: .starred))`.
 
