@@ -90,7 +90,7 @@ struct DuoSplitView: View {
 
     /// 07 · Inbox zero: the Inbox is empty, and listed.
     private var isInboxZero: Bool {
-        choice == .tab(.inbox) && app.inboxThreads.isEmpty && app.inboxListing?.isFresh == true
+        choice == .tab(.inbox) && app.inboxThreads.isEmpty && app.inboxListing?.isListed == true
     }
 
     /// The line between the list and the thread (Figma: Divider, border/subtle); none

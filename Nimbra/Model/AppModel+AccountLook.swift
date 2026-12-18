@@ -122,6 +122,8 @@ extension AppModel {
         clearingAccounts.insert(id)
         defer { clearingAccounts.remove(id) }
         guard await engine(for: id, report: true, work: { try $0.clearAccountMail(accountId: id) }) != nil else { return false }
+        // Its inbox is no longer known to be empty until it is listed again.
+        firstSyncStore.forget(id)
         listings = listings.filter { $0.key.account != id }
         opened = opened.filter { $0.key.account != id }
         snoozedThreads[id] = nil
