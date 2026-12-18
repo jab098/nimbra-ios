@@ -22,9 +22,9 @@ struct AdaptiveRoot: View {
             }
         }
         // The Duo can put its status indicators beside the content, leaving no top inset.
-        // Keep the glass clear of that edge without adding space under an ordinary status bar.
-        .padding(.top, max(0, FloatingChrome.margin - (window?.topInset ?? FloatingChrome.margin)))
-        .background(Color.bgList.ignoresSafeArea())
+        // Keep the glass clear of that edge without adding space under an ordinary status
+        // bar; as safe area, so skies and the mail's page still reach the edge.
+        .safeAreaPadding(.top, max(0, FloatingChrome.margin - (window?.topInset ?? FloatingChrome.margin)))
         .onGeometryChange(for: Window.self) { proxy in
             Window(
                 width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
