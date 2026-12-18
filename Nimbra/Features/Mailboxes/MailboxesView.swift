@@ -189,6 +189,7 @@ struct MailboxesView: View {
                         account: account, unread: app.inboxUnread(account.id),
                         isSelected: !app.showsEveryAccount && account.id == app.accountID
                     ) {
+                        app.showsEveryAccount = false
                         Task { await app.selectAccount(account.id) }
                     }
                 }

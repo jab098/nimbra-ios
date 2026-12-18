@@ -34,11 +34,7 @@ struct DuoSplitView: View {
             }
         }
         .background(Color.bgList.ignoresSafeArea())
-        .onAppear { app.mergesInboxByDefault = false }
         .onWindowSizeChange { window = $0 }
-        .onChange(of: app.showsEveryAccount) { _, every in
-            if !every, mailbox?.isEveryAccount == true { mailbox = nil }
-        }
         // A tapped notification's thread opens beside the Inbox.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
             guard let notified else { return }
@@ -169,7 +165,8 @@ struct DuoSplitView: View {
         switch choice {
         case .tab(.mailboxes):
             // Its threads open in this column, over its list.
-            if let mailbox {
+            // All inboxes, picked in Mailboxes (this run or the last), until another is chosen.
+            if let mailbox = mailbox ?? (app.showsEveryAccount ? .allInboxes : nil) {
                 NavigationStack {
                     MailboxListView(key: mailbox)
                         .navigationDestination(for: MailThread.ID.self) { id in

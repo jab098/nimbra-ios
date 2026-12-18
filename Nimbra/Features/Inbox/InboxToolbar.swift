@@ -48,6 +48,7 @@ enum InboxToolbar {
                 case .all:
                     app.inboxMergesAccounts = true
                 case .account(let id):
+                    app.inboxMergesAccounts = false
                     app.shownAccountID = id
                 case nil:
                     break

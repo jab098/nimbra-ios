@@ -27,7 +27,7 @@ extension AppModel {
         if let list = defaults.string(forKey: "ImagesFrom") {
             preferences.imagesFrom = list.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
         }
-        if defaults.bool(forKey: "EveryAccount") { showsEveryAccount = true }
+        showsEveryAccount = defaults.bool(forKey: "EveryAccount")
         let shown = preferences
         Task { await engine { try $0.setPreferences(preferences: shown) } }
         // `-OpenThread first`: the Inbox's first thread opens a moment after launch, as a

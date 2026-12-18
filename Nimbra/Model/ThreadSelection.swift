@@ -6,8 +6,6 @@ import NimbraCore
 nonisolated struct ThreadSelection: Equatable, Sendable {
     /// The list being selected in: picking elsewhere starts again.
     let key: ListingKey
-    /// The Inbox tab can hide read threads; a mailbox's own list shows them all.
-    let filtersInbox: Bool
     var ids: Set<MailThread.ID> = []
     /// The last row picked or unpicked, where Shift extends from.
     var anchor: MailThread.ID?

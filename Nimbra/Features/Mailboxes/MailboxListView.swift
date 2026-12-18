@@ -82,7 +82,7 @@ struct MailboxListView: View {
         }
         .snoozesThread($snoozing, app: app)
         // MARK: Selection: the actions' bar where the tab bar was (at the list's foot beside a thread).
-        .selectsThreads(in: key, sitsOnTabBar: selectThread == nil, filtersInbox: false)
+        .selectsThreads(in: key, sitsOnTabBar: selectThread == nil)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .scrolledBarBlur()
         .followsSelectedThread()
@@ -133,7 +133,7 @@ struct MailboxListView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     if !threads.isEmpty {
-                        Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, filtersInbox: false) } }
+                        Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
                     }
                     Button("Mark all as read") { Task { await markAllRead(threads) } }
                     if case .label(let id) = key.mailbox, let label = app.labels(key.account).first(where: { $0.id == id }) {

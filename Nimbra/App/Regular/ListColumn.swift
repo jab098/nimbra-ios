@@ -118,8 +118,8 @@ struct ListColumn: View {
     @ViewBuilder
     private var more: some View {
         @Bindable var app = app
-        if let key, !app.selectableThreads(in: key, filtersInbox: list == .inbox).isEmpty {
-            Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, filtersInbox: list == .inbox) } }
+        if let key, !app.selectableThreads(in: key).isEmpty {
+            Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
         }
         if list == .inbox {
             // All or only the unread, as the list's filter was.

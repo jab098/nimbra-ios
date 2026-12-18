@@ -14,7 +14,8 @@ struct AdaptiveRoot: View {
                 case .compact: MainTabView()
                 // The list and the thread side by side, the tabs under them.
                 case .duo: DuoSplitView()
-                case .regular: RegularSplitView(list: app.regularInboxList)
+                // All inboxes, if it was picked (Mailboxes, or the sidebar last run).
+                case .regular: RegularSplitView(list: app.showsEveryAccount ? .listing(.allInboxes) : .inbox)
                 }
             } else {
                 Color.bgList.ignoresSafeArea()

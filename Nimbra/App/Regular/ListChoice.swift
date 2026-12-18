@@ -8,12 +8,6 @@ nonisolated enum ListChoice: Hashable, Sendable {
 }
 
 extension AppModel {
-    /// The list the regular layout opens on.
-    var regularInboxList: ListChoice {
-        if showsEveryAccount, let key = inboxKey { return .listing(key) }
-        return .inbox
-    }
-
     /// The threads a list column shows, in its order (the inbox as its filter lets through).
     func threads(in choice: ListChoice) -> [MailThread] {
         switch choice {
