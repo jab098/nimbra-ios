@@ -17,6 +17,7 @@ struct DuoSplitView: View {
     /// The window's size, safe areas included.
     @State private var window: CGSize?
     @Binding var navigation: MailboxNavigation
+    @State private var pulled: CGFloat = 0
     /// The list is on screen; the Sidebar button hides it.
     @State private var showsList = DemoLaunch.string("DuoList") != "hidden"
 
@@ -50,7 +51,7 @@ struct DuoSplitView: View {
     @ViewBuilder
     private func layout(window: CGSize, posture: DuoPosture) -> some View {
         let listWidth = posture.listWidth(window: window)
-        let sky = DuoSky(window: window, posture: posture, isOn: isInboxZero)
+        let sky = DuoSky(window: window, posture: posture, isOn: isInboxZero, pull: pulled)
         if !showsList {
             detail(window: window, sky: sky, origin: .zero)
                 // Its actions stay on the right half, where they are beside the list.
@@ -66,19 +67,22 @@ struct DuoSplitView: View {
                 }
             case .portrait:
                 tabs { tab in
+                    // At Inbox zero the sky fills both columns. Let the list be pulled
+                    // across that same space, while its header and chips keep their place.
+                    let fillsInbox = isInboxZero && navigation.inboxThread == nil
                     HStack(spacing: 0) {
-                        column(tab, sky: sky)
-                            .frame(width: listWidth)
+                        column(tab, sky: sky, headerWidth: listWidth)
+                            .frame(width: fillsInbox ? nil : listWidth)
                             .environment(\.inboxHeaderIsNarrow, true)
                             .environment(\.inboxHeaderTitleLeads, true)
-                        divider
-                        // The tab's own sky shows through (below).
-                        detail(window: window, sky: DuoSky(window: window, posture: posture, isOn: false, isClear: isInboxZero), origin: .zero)
-                            // Its actions (03 · Thread · Open portrait: Actions · Compact)
-                            // float over the tab bar, which stays under both columns (a
-                            // thread slides it away on the iPhone).
-                            .environment(\.threadActionsAreCompact, true)
-                            .environment(\.keepsTabBar, true)
+                        if !fillsInbox {
+                            divider
+                            // The tab's own sky shows through (below).
+                            detail(window: window, sky: DuoSky(window: window, posture: posture, isOn: false, isClear: isInboxZero), origin: .zero)
+                                // Its actions float over the tab bar, across both columns.
+                                .environment(\.threadActionsAreCompact, true)
+                                .environment(\.keepsTabBar, true)
+                        }
                     }
                     .background { sky.at(.zero) }
                 }
@@ -141,12 +145,12 @@ struct DuoSplitView: View {
 
     /// The list's side of a tab: the Inbox, or Mailboxes as on the iPhone.
     @ViewBuilder
-    private func column(_ tab: AppTab, sky: DuoSky) -> some View {
+    private func column(_ tab: AppTab, sky: DuoSky, headerWidth: CGFloat? = nil) -> some View {
         switch tab {
         case .inbox:
             // The bare Inbox zero has no account or chips; an empty category keeps its
             // chips, to go back to the others.
-            DuoInboxColumn(selection: $navigation.inboxThread, showsChips: true, sky: sky.at(.zero))
+            DuoInboxColumn(selection: $navigation.inboxThread, showsChips: true, sky: sky.at(.zero), pulled: $pulled, headerWidth: headerWidth)
                 .environment(\.inboxZeroIsBare, true)
         case .mailboxes:
             // A mailbox opens beside them, not over them.
@@ -188,7 +192,7 @@ struct DuoSplitView: View {
                     guard let id, let key = app.inboxKey else { return }
                     navigation.mailbox = key
                     navigation.mailboxThreadPath = [id]
-                }), showsChips: true, sky: Color.bgList.ignoresSafeArea())
+                }), showsChips: true, sky: Color.bgList.ignoresSafeArea(), pulled: $pulled)
                     // The account is chosen on Mailboxes beside it (06 · Mailboxes · Open).
                     .environment(\.inboxHeaderHidesAccount, true)
             }
@@ -242,13 +246,14 @@ private struct DuoSky {
     let isOn: Bool
     /// Nothing at all: what is behind shows through.
     var isClear = false
+    var pull: CGFloat = 0
 
     /// The sky behind a column whose top left is at `origin` on the screen.
     func at(_ origin: CGPoint) -> some View {
         (isClear ? Color.clear : Color.bgList)
             .overlay(alignment: .topLeading) {
                 if isOn {
-                    InboxZeroView(layout: posture == .landscape ? .duoLandscape(listWidth: posture.listWidth(window: window)) : .duoPortrait)
+                    InboxZeroView(layout: posture == .landscape ? .duoLandscape(listWidth: posture.listWidth(window: window)) : .duoPortrait, pull: pull)
                         .frame(width: window.width, height: window.height)
                         .offset(x: -origin.x, y: -origin.y)
                 }
@@ -267,13 +272,16 @@ private struct DuoInboxColumn<Sky: View>: View {
     let showsChips: Bool
     /// Behind the list (Inbox zero's sky on the Inbox tab).
     let sky: Sky
+    @Binding var pulled: CGFloat
+    /// The Inbox header and chips stay over the list's usual portrait column.
+    var headerWidth: CGFloat?
     /// The header row over the stack, as on the iPhone.
     @State private var header = InboxHeader(reservesSpace: true)
     @Environment(AppModel.self) private var app
 
     var body: some View {
         NavigationStack {
-            InboxList(showsChips: showsChips, showsInboxZero: false)
+            InboxList(showsChips: showsChips, showsInboxZero: false, chipsWidth: headerWidth, pulled: $pulled)
                 // The whole column, also when the list has nothing to show.
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background { sky }
@@ -284,8 +292,9 @@ private struct DuoInboxColumn<Sky: View>: View {
         .environment(\.selectedThread, .some(selection))
         .environment(\.selectThread) { selection = $0 }
         .environment(header)
-        .overlay(alignment: .top) {
+        .overlay(alignment: .topLeading) {
             headerRow
+                .frame(width: headerWidth, alignment: .leading)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { header.reservedHeight = $0 }
         }
         .animation(.smooth(duration: 0.25), value: app.isSelecting(in: app.inboxKey))

@@ -8,6 +8,7 @@ import SwiftUI
 struct ListColumn: View {
     let list: ListChoice
     @Binding var selection: MailThread.ID?
+    @Binding var pulled: CGFloat
     /// The sidebar is hidden: the bar has the sidebar button, and the inbox has its chips.
     let isSidebarHidden: Bool
     /// What the sidebar button says and does: shows the sidebar.
@@ -19,17 +20,17 @@ struct ListColumn: View {
         NavigationStack {
             Group {
                 switch list {
-                case _ where app.isInboxZero(list):
-                    // Nothing to list: the sky behind the columns shows through.
+                case .inbox where app.isInEmptySpace:
+                    // With no account in the Space, the sidebar offers to add one.
                     Color.clear
-                        .containerBackground(.clear, for: .navigation)
                 case .inbox:
-                    InboxList(showsChips: isSidebarHidden, showsInboxZero: false)
+                    InboxList(showsChips: isSidebarHidden && !app.isInboxZero(list), showsInboxZero: false, pulled: $pulled)
                 case .listing(let key):
-                    MailboxListView(key: key)
+                    MailboxListView(key: key, showsInboxZero: !app.isInboxZero(list), inboxZeroPull: $pulled)
                         .environment(\.listInset, 8)
                 }
             }
+            .containerBackground(.clear, for: .navigation)
             .environment(\.selectedThread, .some(selection))
             // Rows pick the thread beside the list; nothing is pushed over it.
             .environment(\.selectThread) { selection = $0 }

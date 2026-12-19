@@ -62,11 +62,13 @@ struct InboxList: View {
     var showsChips = true
     /// Inbox zero behind the empty list; off when the layout draws it behind every column.
     var showsInboxZero = true
+    /// The chips remain in the usual list column when the empty sky fills the window.
+    var chipsWidth: CGFloat? = nil
     @Environment(AppModel.self) private var app
     /// No chips over a bare Inbox zero (`inboxZeroIsBare`).
     @Environment(\.inboxZeroIsBare) private var zeroIsBare
     /// How far the list is pulled down: Inbox zero's words come down with it.
-    @State private var pulled: CGFloat = 0
+    @Binding var pulled: CGFloat
 
     var body: some View {
         let threads = app.inboxThreads
@@ -77,6 +79,7 @@ struct InboxList: View {
             VStack(alignment: .leading, spacing: 0) {
                 if chips {
                     SplitChips()
+                        .frame(width: chipsWidth, alignment: .leading)
                         .padding(.top, 12)
                         .padding(.bottom, 16)
                 }
@@ -107,6 +110,8 @@ struct InboxList: View {
                         .transition(.opacity)
                 }
             }
+            // An empty stack must still offer a full-width surface for the pull.
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
         .pullToRefresh(pulled: $pulled) { await app.refreshInboxCountingNew() }

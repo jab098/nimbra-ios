@@ -45,6 +45,7 @@ struct PullToRefresh: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .scrollBounceBehavior(.always, axes: .vertical)
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 max(0, -(geometry.contentOffset.y + geometry.contentInsets.top))
             } action: { _, pulled in
@@ -62,6 +63,8 @@ struct PullToRefresh: ViewModifier {
                 indicator
                     .frame(height: max(gap, 0))
                     .frame(maxWidth: .infinity)
+                    // Center over the inbox, including the Duo's side safe area.
+                    .ignoresSafeArea(.container, edges: .horizontal)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -155,10 +158,14 @@ struct PullToRefresh: ViewModifier {
         ZStack {
             labelText
                 .nimbraText(.caption)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: true, vertical: false)
                 .foregroundStyle(Color.textTertiary)
                 .id(labelKey)
                 .transition(reduceMotion ? .opacity : AnyTransition(.blurReplace))
         }
+        // Keep the label's available width stable as the refresh phase changes.
+        .frame(maxWidth: .infinity)
         .animation(.smooth(duration: 0.25), value: labelKey)
     }
 
