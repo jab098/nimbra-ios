@@ -1,16 +1,17 @@
 import SwiftUI
 
-/// Done, Snooze, Delete, Reply and Forward in one Liquid Glass capsule at the tab bar's
-/// place (the tab bar slides away under it, `TabBarSlide`), as icons. Delete says what it
-/// does: Move to trash, or Delete forever for a thread already in Trash.
+/// Reading actions in one Liquid Glass capsule, at the tab bar's place or at the bottom
+/// of the Duo's landscape reader. Delete says what it does for the selected mailbox.
 struct ThreadActionBar: View {
     let done: () -> Void
     let snooze: () -> Void
     /// What Delete is called: Move to trash, or Delete forever.
-    let trashTitle: LocalizedStringKey
-    let trash: () -> Void
+    var trashTitle: LocalizedStringKey = "Move to trash"
+    var trash: (() -> Void)? = nil
     let reply: () -> Void
+    var replyAll: (() -> Void)? = nil
     let forward: () -> Void
+    var sitsOnTabBar = true
     /// Beside a narrow list (an iPhone Duo's open portrait): 46 pt actions.
     @Environment(\.threadActionsAreCompact) private var isCompact
     @Environment(\.threadActionsMatchTabBarHeight) private var matchesTabBarHeight
@@ -21,8 +22,9 @@ struct ThreadActionBar: View {
         HStack(spacing: 0) {
             action("Done", .done, done)
             action("Snooze", .clock, snooze)
-            action(trashTitle, .trash, trash)
+            if let trash { action(trashTitle, .trash, trash) }
             action("Reply", .reply, reply)
+            if let replyAll { action("Reply all", .replyAll, replyAll) }
             action("Forward", .forward, forward)
         }
         .padding(.horizontal, Self.horizontalInset)
@@ -31,7 +33,7 @@ struct ThreadActionBar: View {
         // Centred on the tab bar's pill, which sits lower than the safe area's edge; moved,
         // not padded, so the page's inset keeps the capsule's height and its last lines
         // clear it.
-        .offset(y: height / 2 - Self.pillCenterOverSafeArea)
+        .offset(y: sitsOnTabBar ? height / 2 - Self.pillCenterOverSafeArea : 0)
         .frame(maxWidth: .infinity)
         .padding(.leading, leading)
     }
@@ -50,6 +52,7 @@ struct ThreadActionBar: View {
         matchesTabBarHeight ? Self.tabBarHeight - 2 * Self.verticalInset : Self.standardActionHeight
     }
     private var height: CGFloat { actionHeight + 2 * Self.verticalInset }
+    static var standardHeight: CGFloat { standardActionHeight + 2 * verticalInset }
     /// The tab bar pill's centre over the bottom safe area's edge (iOS 26: the 62 pt pill
     /// ends 13 pt into the home indicator's band).
     private static let pillCenterOverSafeArea: CGFloat = 18

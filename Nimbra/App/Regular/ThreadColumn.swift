@@ -17,6 +17,7 @@ struct ThreadColumn: View {
     let hideColumns: (() -> Void)?
     let back: () -> Void
     @Environment(AppModel.self) private var app
+    @Environment(\.usesDuoSideReaderToolbar) private var usesDuoSideReaderToolbar
     /// Debug builds open Snooze at launch, for screenshots: `-Snooze YES` (05 · Snooze).
     @State private var isSnoozing = false
 
@@ -28,7 +29,11 @@ struct ThreadColumn: View {
                         .id(id)
                         .toolbar { toolbar(id) }
                         .safeAreaBar(edge: .bottom) {
-                            if isFullScreen { QuickReply(id: id) }
+                            if usesDuoSideReaderToolbar {
+                                readerFooter(id)
+                            } else if isFullScreen {
+                                QuickReply(id: id)
+                            }
                         }
                 } else {
                     // While the list beside it first loads, a thread's shape; else nothing.
@@ -89,23 +94,19 @@ struct ThreadColumn: View {
             }
             ToolbarSpacer(.fixed, placement: .topBarLeading)
         }
-        ToolbarItemGroup(placement: .topBarLeading) {
-            action("Done", .done) { leave(id) { await app.markDoneFromThread(id) } }
-            action("Snooze", .clock) { isSnoozing = true }
-                .popover(isPresented: $isSnoozing, arrowEdge: .top) {
-                    SnoozeSheet(subject: app.thread(id)?.shownSubject ?? "", isPopover: true) { date, onlyIfNoReply in
-                        leave(id) { await app.snooze(id, until: date, onlyIfNoReply: onlyIfNoReply) }
-                    }
-                    .frame(width: 360)
-                    .presentationCompactAdaptation(.popover)
+        if !usesDuoSideReaderToolbar {
+            ToolbarItemGroup(placement: .topBarLeading) {
+                action("Done", .done) { leave(id) { await app.markDoneFromThread(id) } }
+                action("Snooze", .clock) { isSnoozing = true }
+                    .popover(isPresented: $isSnoozing, arrowEdge: .top) { snoozeSheet(id) }
+                action("Reply", .reply) { Task { await app.startAnswer(.reply, to: id) } }
+                // Only once the latest message shows there is someone else to answer; More
+                // has it otherwise (ThreadView).
+                if app.replyAllReachesOthers(id) == true {
+                    action("Reply all", .replyAll) { Task { await app.startAnswer(.replyAll, to: id) } }
                 }
-            action("Reply", .reply) { Task { await app.startAnswer(.reply, to: id) } }
-            // Only once the latest message shows there is someone else to answer; More
-            // has it otherwise (ThreadView).
-            if app.replyAllReachesOthers(id) == true {
-                action("Reply all", .replyAll) { Task { await app.startAnswer(.replyAll, to: id) } }
+                action("Forward", .forward) { Task { await app.startAnswer(.forward, to: id) } }
             }
-            action("Forward", .forward) { Task { await app.startAnswer(.forward, to: id) } }
         }
         // ThreadView's Star and More come here, then the previous and next thread.
         ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -120,6 +121,39 @@ struct ThreadColumn: View {
             }
             .disabled(neighbours.next == nil)
         }
+    }
+
+    // MARK: Duo landscape actions
+
+    private static let footerGap: CGFloat = 8
+    static var footerHeight: CGFloat { ThreadActionBar.standardHeight + footerGap }
+
+    private func readerFooter(_ id: MailThread.ID) -> some View {
+        HStack(spacing: 12) {
+            ThreadActionBar(
+                done: { leave(id) { await app.markDoneFromThread(id) } },
+                snooze: { isSnoozing = true },
+                reply: { Task { await app.startAnswer(.reply, to: id) } },
+                replyAll: app.replyAllReachesOthers(id) == true ? { Task { await app.startAnswer(.replyAll, to: id) } } : nil,
+                forward: { Task { await app.startAnswer(.forward, to: id) } },
+                sitsOnTabBar: false
+            )
+            .fixedSize(horizontal: true, vertical: false)
+            .popover(isPresented: $isSnoozing, arrowEdge: .bottom) { snoozeSheet(id) }
+            if isFullScreen { QuickReply(id: id, inline: true) }
+        }
+        .frame(maxWidth: 820)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 12)
+        .padding(.bottom, Self.footerGap)
+    }
+
+    private func snoozeSheet(_ id: MailThread.ID) -> some View {
+        SnoozeSheet(subject: app.thread(id)?.shownSubject ?? "", isPopover: true) { date, onlyIfNoReply in
+            leave(id) { await app.snooze(id, until: date, onlyIfNoReply: onlyIfNoReply) }
+        }
+        .frame(width: 360)
+        .presentationCompactAdaptation(.popover)
     }
 
     /// One of the bar's actions, its icon and name side by side.
@@ -178,6 +212,7 @@ struct ThreadColumn: View {
 /// "Reply to" the sender, and Send in the brand gradient. It opens the reply.
 private struct QuickReply: View {
     let id: MailThread.ID
+    var inline = false
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -206,7 +241,7 @@ private struct QuickReply: View {
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .capsule)
         .frame(maxWidth: 720)
-        .padding(.horizontal, 48)
-        .padding(.bottom, 20)
+        .padding(.horizontal, inline ? 0 : 48)
+        .padding(.bottom, inline ? 0 : 20)
     }
 }
