@@ -1,0 +1,4 @@
+READER ipad-landscape-selected subject=November payout found=true titles=[(749.0, 120.0, 187.0, 29.0), (408.0, 276.0, 124.0, 19.5)]
+READER ipad-portrait-retained subject=November payout found=false titles=[(80.0, 312.5, 124.0, 19.5)]
+Test Case '-[NimbraUITests.ThreadRetentionUITests testIPadRotationPreservesReader]' failed (22.479 seconds).
+** TEST EXECUTE FAILED **

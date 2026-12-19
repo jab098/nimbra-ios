@@ -1,0 +1,16 @@
+Test Case '-[NimbraUITests.ThreadRetentionUITests testDefaultPreviewDoesNotOpenAnUnselectedCoverReader]' passed (25.302 seconds).
+READER cover-selected subject=November payout found=true titles=[(20.0, 34.0, 186.66666666666666, 28.666666666666664)]
+READER landscape-retained subject=November payout found=true titles=[(401.0, 131.99999999999994, 186.66666666666674, 28.666666666666657), (80.0, 306.99999999999994, 123.66666666666663, 19.666666666666686)]
+READER landscape-new-selection subject=Component audit found=true titles=[(401.0, 131.99999999999994, 180.66666666666674, 28.666666666666657), (80.0, 416.0, 119.66666666666663, 19.666666666666686)]
+READER cover-retained subject=Component audit found=true titles=[(20.0, 34.0, 180.66666666666666, 28.666666666666664)]
+Test Case '-[NimbraUITests.ThreadRetentionUITests testFoldAndUnfoldInbox]' passed (28.460 seconds).
+READER mailbox-cover-selected subject=November payout found=true titles=[(20.0, 34.0, 186.66666666666666, 28.666666666666664)]
+READER mailbox-landscape-retained subject=November payout found=true titles=[(401.0, 131.99999999999994, 186.66666666666674, 28.666666666666657), (80.0, 243.3333333333333, 123.66666666666663, 19.666666666666657)]
+READER mailbox-landscape-new-selection subject=Component audit found=true titles=[(401.0, 131.99999999999994, 180.66666666666674, 28.666666666666657), (80.0, 352.3333333333333, 119.66666666666663, 19.666666666666686)]
+READER mailbox-cover-retained subject=Component audit found=true titles=[(20.0, 34.0, 180.66666666666666, 28.666666666666664)]
+Test Case '-[NimbraUITests.ThreadRetentionUITests testFoldAndUnfoldNamedMailbox]' passed (38.494 seconds).
+READER personal-cover-selected subject=Nimbra moodboard found=true titles=[(20.0, 34.0, 201.33333333333334, 28.666666666666664)]
+READER personal-landscape-retained subject=Nimbra moodboard found=true titles=[(401.0, 131.99999999999994, 201.33333333333326, 28.666666666666657), (80.0, 560.9999999999999, 133.66666666666663, 19.666666666666742)]
+READER personal-cover-retained subject=Nimbra moodboard found=true titles=[(20.0, 34.0, 201.33333333333334, 28.666666666666664)]
+Test Case '-[NimbraUITests.ThreadRetentionUITests testFoldAndUnfoldOtherAccount]' passed (70.068 seconds).
+** TEST EXECUTE SUCCEEDED **

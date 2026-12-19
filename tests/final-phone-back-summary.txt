@@ -1,0 +1,4 @@
+READER ordinary-phone-inbox-reader subject=November payout found=true titles=[(20.0, 109.0, 186.66666666666666, 28.666666666666657)]
+READER ordinary-phone-mailbox-reader subject=November payout found=true titles=[(20.0, 109.0, 186.66666666666666, 28.666666666666657)]
+Test Case '-[NimbraUITests.ThreadRetentionUITests testOrdinaryPhoneInboxAndMailboxBack]' passed (22.237 seconds).
+** TEST EXECUTE SUCCEEDED **

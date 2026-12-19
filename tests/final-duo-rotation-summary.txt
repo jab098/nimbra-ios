@@ -1,0 +1,5 @@
+READER landscape-before-rotation subject=November payout found=true titles=[(401.0, 131.99999999999994, 186.66666666666674, 28.666666666666657), (80.0, 306.99999999999994, 123.66666666666663, 19.666666666666686)]
+READER portrait-retained subject=November payout found=true titles=[(321.0, 90.00000000000006, 186.66666666666669, 28.666666666666643), (80.0, 362.3333333333333, 123.66666666666666, 19.666666666666742)]
+READER landscape-return-retained subject=November payout found=true titles=[(401.0, 131.99999999999994, 186.66666666666674, 28.666666666666657), (80.0, 306.99999999999994, 123.66666666666663, 19.666666666666686)]
+Test Case '-[NimbraUITests.ThreadRetentionUITests testUnfoldedRotationRetainsReader]' passed (14.958 seconds).
+** TEST EXECUTE SUCCEEDED **
