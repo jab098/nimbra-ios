@@ -19,7 +19,6 @@ struct InboxView: View {
     @State private var pulled: CGFloat = 0
 
     var body: some View {
-        @Bindable var app = app
         let threads = app.inboxThreads
         let shown = app.inboxFilter.apply(threads)
         let listing = app.inboxListing
@@ -131,7 +130,6 @@ struct InboxView: View {
             }
             #endif
         }
-        .sheet(isPresented: $app.isSearching) { SearchView() }
         .onChange(of: reselections) {
             if !path.isEmpty {
                 path.removeAll()

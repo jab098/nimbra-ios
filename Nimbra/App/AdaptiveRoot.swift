@@ -10,6 +10,7 @@ struct AdaptiveRoot: View {
     @State private var navigation = MailboxNavigation(tab: DemoLaunch.string("Tab") == "mailboxes" ? .mailboxes : .inbox)
 
     var body: some View {
+        @Bindable var app = app
         Group {
             if let window {
                 switch AppLayout(width: window.width) {
@@ -22,6 +23,8 @@ struct AdaptiveRoot: View {
                 Color.bgList.ignoresSafeArea()
             }
         }
+        // Search is an app-wide action, even with an empty inbox or when the layout changes.
+        .sheet(isPresented: $app.isSearching) { SearchView() }
         .environment(\.usesDuoSideReaderToolbar, window.map {
             DuoPosture.usesVerticalReaderToolbar(
                 window: CGSize(width: $0.width, height: $0.height), sideInset: $0.sideInset,
