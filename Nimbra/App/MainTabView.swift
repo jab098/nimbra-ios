@@ -57,7 +57,7 @@ struct MainTabView: View {
         Group {
             switch tab {
             case .inbox: InboxView()
-            case .mailboxes: MailboxesView(usesCoverReaderHeader: usesCoverReaderHeader)
+            case .mailboxes: MailboxesView()
             }
         }
         // MARK: Sending
@@ -105,12 +105,6 @@ struct MainTabView: View {
         (width ?? .infinity) < FloatingChrome.narrowWidth
     }
 
-    /// The Duo cover has a side status area and a window wider than an ordinary iPhone.
-    private var usesCoverReaderHeader: Bool {
-        guard let width, let windowWidth else { return false }
-        return windowWidth > Self.widestPhone && width < windowWidth
-    }
-
     /// The tab bar's items lose their names (Figma: Duo/Tab Bar · Compact, a 309 pt Split
     /// View half).
     private var isIconOnly: Bool {
@@ -118,7 +112,7 @@ struct MainTabView: View {
     }
 
     private static let iconOnlyWidth: CGFloat = 340
-    private static let widestPhone: CGFloat = 440
+    private static let widestPhone = DuoPosture.widestPhoneWidth
 }
 
 /// Whether an open thread, or a list's selection bar, shows the tabs' toast over its
