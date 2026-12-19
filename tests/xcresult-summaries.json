@@ -1,0 +1,110 @@
+{
+  "closed-baseline": {
+    "title": "Test - Nimbra",
+    "result": "Failed",
+    "totalTestCount": 5,
+    "passedTests": 0,
+    "failedTests": 5,
+    "skippedTests": 0,
+    "expectedFailures": 0
+  },
+  "closed-final": {
+    "title": "Test - Nimbra",
+    "result": "Passed",
+    "totalTestCount": 5,
+    "passedTests": 5,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "expectedFailures": 0
+  },
+  "unfolded-baseline": {
+    "title": "Test - Nimbra",
+    "result": "Failed",
+    "totalTestCount": 2,
+    "passedTests": 0,
+    "failedTests": 2,
+    "skippedTests": 0,
+    "expectedFailures": 0
+  },
+  "unfolded-full-functional-run": {
+    "title": "Test - Nimbra",
+    "result": "Failed",
+    "totalTestCount": 2,
+    "passedTests": 0,
+    "failedTests": 2,
+    "skippedTests": 0,
+    "expectedFailures": 0
+  },
+  "unfolded-portrait-verified": {
+    "title": "Test - Nimbra",
+    "result": "Passed",
+    "totalTestCount": 1,
+    "passedTests": 1,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "expectedFailures": 0
+  },
+  "unfolded-landscape-verified": {
+    "title": "Test - Nimbra",
+    "result": "Passed",
+    "totalTestCount": 1,
+    "passedTests": 1,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "expectedFailures": 0
+  },
+  "release-sample-1582": {
+    "title": "Test - Nimbra",
+    "result": "Passed",
+    "totalTestCount": 2,
+    "passedTests": 2,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "expectedFailures": 0
+  },
+  "standard-iphone": {
+    "title": "Test - Nimbra",
+    "result": "Passed",
+    "totalTestCount": 1,
+    "passedTests": 1,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "expectedFailures": 0
+  },
+  "unit-tests": {
+    "title": "Test - Nimbra",
+    "result": "Passed",
+    "totalTestCount": 598,
+    "passedTests": 598,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "expectedFailures": 0
+  },
+  "stacked-pr-unit-tests": {
+    "title": "Test - Nimbra",
+    "result": "Passed",
+    "totalTestCount": 598,
+    "passedTests": 598,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "expectedFailures": 0
+  },
+  "closed-largest-text": {
+    "title": "Test - Nimbra",
+    "result": "Passed",
+    "totalTestCount": 1,
+    "passedTests": 1,
+    "failedTests": 0,
+    "skippedTests": 0,
+    "expectedFailures": 0
+  },
+  "closed-reduce-motion-and-selection-attempt": {
+    "title": "Test - Nimbra",
+    "result": "Failed",
+    "totalTestCount": 2,
+    "passedTests": 1,
+    "failedTests": 1,
+    "skippedTests": 0,
+    "expectedFailures": 0
+  }
+}
