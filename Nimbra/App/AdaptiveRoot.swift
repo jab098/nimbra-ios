@@ -47,6 +47,12 @@ struct AdaptiveRoot: View {
                 isPhone: UIDevice.current.userInterfaceIdiom == .phone
             )
         } ?? false)
+        .environment(\.showsDuoInboxListActions, window.map {
+            DuoPosture.isUnfoldedPhone(
+                window: CGSize(width: $0.width, height: $0.height),
+                isPhone: UIDevice.current.userInterfaceIdiom == .phone
+            )
+        } ?? false)
         // The Duo can put its status indicators beside the content, leaving no top inset.
         // The Duo's tab and navigation stacks can lay their bars at the window's top
         // despite added safe-area padding. Reserve real layout space for the missing inset.

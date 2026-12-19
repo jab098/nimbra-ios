@@ -13,6 +13,7 @@ struct ListColumn: View {
     /// What the sidebar button says and does: shows the sidebar.
     let sidebarButton: SidebarButton
     @Environment(AppModel.self) private var app
+    @Environment(\.showsDuoInboxListActions) private var showsDuoInboxListActions
 
     var body: some View {
         NavigationStack {
@@ -92,6 +93,9 @@ struct ListColumn: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
+            if showsDuoInboxListActions && (list == .inbox || list == .listing(.allInboxes)) {
+                GlassIconButton(icon: .search, label: "Search") { app.isSearching = true }
+            }
             Menu {
                 more
             } label: {
