@@ -8,6 +8,7 @@ import SwiftUI
 /// once, then up to date; more as it scrolls; pull to refresh.
 struct MailboxListView: View {
     let key: ListingKey
+    var usesMailboxPath = false
     @Environment(AppModel.self) private var app
     @State private var labelEdit: LabelEdit?
     @State private var labelling: LabelRequest?
@@ -47,7 +48,7 @@ struct MailboxListView: View {
                             .padding(.bottom, 6)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(group.threads) { thread in
-                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, openRow: $openRow, snoozing: $snoozing, listKey: key)
+                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, openRow: $openRow, snoozing: $snoozing, listKey: key, usesMailboxPath: usesMailboxPath)
                         }
                     }
                     if listing?.nextPage != nil {

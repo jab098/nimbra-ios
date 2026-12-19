@@ -21,11 +21,23 @@ struct RegularSplitView: View {
     @State private var showsSidebar = true
     /// The sidebar floating over the list, where it doesn't.
     @State private var floatsSidebar = false
-    @Binding var list: ListChoice
-    @State private var selection: MailThread.ID?
+    @Binding var navigation: MailboxNavigation
+    /// The first thread shown automatically beside a list, before the user opens one.
+    @State private var previewThread: MailThread.ID?
     @State private var isThreadFullScreen = RegularSplitView.fullScreenAtLaunch
     /// The width the columns share, once measured.
     @State private var widths: RegularColumnWidths?
+
+    private var list: ListChoice { navigation.list }
+
+    private var selection: Binding<MailThread.ID?> {
+        Binding {
+            navigation.readerThread ?? previewThread
+        } set: { thread in
+            navigation.readerThread = thread
+            previewThread = nil
+        }
+    }
 
     var body: some View {
         Group {
@@ -54,12 +66,23 @@ struct RegularSplitView: View {
             widths = measured
         }
         // The first thread is shown at once, and another when the list changes under it.
-        .onChange(of: app.threads(in: list).map(\.id), initial: true) { _, ids in
-            if selection.map({ !ids.contains($0) }) ?? true { selection = ids.first }
+        .onChange(of: app.threads(in: list).map(\.id), initial: true) { previous, ids in
+            // A reader carried from another layout can arrive before its list has loaded.
+            // A thread that leaves a loaded list, on the other hand, gives way to the next.
+            if let thread = navigation.readerThread, !ids.contains(thread), !app.isLoading(list),
+               previous.contains(thread) || app.thread(thread) == nil {
+                navigation.readerThread = nil
+            }
+            if previewThread.map({ !ids.contains($0) }) ?? true { previewThread = ids.first }
         }
         .onChange(of: list) { _, _ in
-            selection = app.threads(in: list).first?.id
+            app.inboxMergesAccounts = false
+            previewThread = app.threads(in: list).first?.id
             withAnimation(.smooth) { floatsSidebar = false }
+        }
+        .onChange(of: app.accountID) {
+            if list == .inbox { navigation.inboxThread = nil }
+            app.inboxMergesAccounts = false
         }
         // All inboxes picked again at Inbox zero: no list shows to bring it up to date.
         .task(id: list) {
@@ -68,7 +91,7 @@ struct RegularSplitView: View {
         // A tapped notification's thread fills the screen.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
             guard let notified else { return }
-            selection = notified.id
+            navigation.readerThread = notified.id
             setFullScreen(true)
             app.notifiedThread = nil
         }
@@ -96,8 +119,13 @@ struct RegularSplitView: View {
         // ↓ ↑, ⌦ ⌘⌫ and Esc beside the menu's keys, outside the columns' stacks.
         .background { MailKeyAlternates() }
         .task { await demoLaunch() }
-        // The iPad's Inbox is the account's; All inboxes is its own in the sidebar.
-        .onAppear { app.inboxMergesAccounts = false }
+        // The iPad's Inbox is the account's. If the merged Inbox on the cover opened a
+        // thread from another account, keep that list available to the reader on arrival.
+        .onAppear {
+            if list != .inbox || navigation.readerThread?.account == nil || navigation.readerThread?.account == app.accountID {
+                app.inboxMergesAccounts = false
+            }
+        }
     }
 
     // MARK: Columns
@@ -126,7 +154,7 @@ struct RegularSplitView: View {
                 .transition(reduceMotion ? .opacity : .move(edge: .leading))
             }
             ThreadColumn(
-                list: list, selection: $selection, isFullScreen: isThreadFullScreen,
+                list: list, selection: selection, isFullScreen: isThreadFullScreen,
                 hidesSidebar: isSidebarDocked,
                 hideColumns: isLandscape ? { setFullScreen(true) } : nil
             ) {
@@ -174,7 +202,7 @@ struct RegularSplitView: View {
 
     private var listColumn: some View {
         ListColumn(
-            list: list, selection: $selection, isSidebarHidden: !isSidebarDocked,
+            list: list, selection: selection, isSidebarHidden: !isSidebarDocked,
             sidebarButton: sidebarButton
         )
     }
@@ -209,7 +237,7 @@ struct RegularSplitView: View {
 
     /// The sidebar on its own glass, as the system floats it.
     private var floatingPanel: some View {
-        SidebarView(list: $list) { setSidebar(shown: false) }
+        SidebarView(list: $navigation.list) { setSidebar(shown: false) }
             .frame(width: RegularColumnWidths.sidebarWidth)
             .glassEffect(.regular, in: .rect(cornerRadius: 26))
     }
@@ -238,6 +266,7 @@ struct RegularSplitView: View {
 
     private func setFullScreen(_ fullScreen: Bool) {
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth) {
+            if fullScreen { navigation.readerThread = selection.wrappedValue }
             isThreadFullScreen = fullScreen
             floatsSidebar = false
             // Back from the thread on its own: every column again.

@@ -24,9 +24,13 @@ private struct FollowsSelectedThread: ViewModifier {
 
     func body(content: Content) -> some View {
         ScrollViewReader { proxy in
-            content.onChange(of: selected.flatMap(\.self)) { _, id in
+            content.onChange(of: selected.flatMap(\.self), initial: true) { previous, id in
                 guard let id else { return }
-                withAnimation(.smooth(duration: 0.25)) { proxy.scrollTo(id) }
+                if previous == id {
+                    proxy.scrollTo(id)
+                } else {
+                    withAnimation(.smooth(duration: 0.25)) { proxy.scrollTo(id) }
+                }
             }
         }
     }

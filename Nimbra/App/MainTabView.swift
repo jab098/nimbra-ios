@@ -55,8 +55,8 @@ struct MainTabView: View {
     private func content(_ tab: AppTab) -> some View {
         Group {
             switch tab {
-            case .inbox: InboxView()
-            case .mailboxes: MailboxesView(mailbox: $navigation.mailbox)
+            case .inbox: InboxView(path: $navigation.inboxPath)
+            case .mailboxes: MailboxesView(path: $navigation.mailboxPath)
             }
         }
         // MARK: Sending

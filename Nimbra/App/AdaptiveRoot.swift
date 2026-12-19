@@ -9,7 +9,10 @@ struct AdaptiveRoot: View {
     @State private var window: Window?
     /// Search's toasts, shown over a thread opened from it (the tabs' host is under the sheet).
     @State private var searchToasts = ThreadToastHost()
-    @State private var navigation = MailboxNavigation(tab: DemoLaunch.string("Tab") == "mailboxes" ? .mailboxes : .inbox)
+    @State private var navigation = MailboxNavigation(
+        tab: DemoLaunch.string("Tab") == "mailboxes" ? .mailboxes : .inbox,
+        inboxThread: DemoLaunch.string("Open").map { MailThread.ID(account: SampleData.work.id, thread: $0) }
+    )
 
     var body: some View {
         @Bindable var app = app
@@ -19,7 +22,7 @@ struct AdaptiveRoot: View {
                 case .compact: MainTabView(navigation: $navigation)
                 // The list and the thread side by side, the tabs under them.
                 case .duo: DuoSplitView(navigation: $navigation)
-                case .regular: RegularSplitView(list: $navigation.list)
+                case .regular: RegularSplitView(navigation: $navigation)
                 }
             } else {
                 Color.bgList.ignoresSafeArea()

@@ -5,8 +5,8 @@ import SwiftUI
 struct InboxView: View {
     @Environment(AppModel.self) private var app
     // MARK: Reading
-    /// Debug builds open a sample thread at launch, for screenshots: `-Open launch`.
-    @State private var path: [MailThread.ID] = InboxView.openedAtLaunch
+    /// The window's open conversation, kept when the adaptive layout changes.
+    @Binding var path: [MailThread.ID]
     /// The header row over the stack, morphing between the Inbox's items and a thread's.
     @State private var header = InboxHeader()
     /// No chips over a bare Inbox zero (the iPhone Duo's cover, `inboxZeroIsBare`).
@@ -137,18 +137,6 @@ struct InboxView: View {
                 withAnimation(.smooth) { scroll.scrollTo(edge: .top) }
             }
         }
-    }
-}
-
-extension InboxView {
-    // MARK: Reading
-    private static var openedAtLaunch: [MailThread.ID] {
-        #if DEBUG
-        if let thread = UserDefaults.standard.string(forKey: "Open") {
-            return [MailThread.ID(account: SampleData.work.id, thread: thread)]
-        }
-        #endif
-        return []
     }
 }
 
