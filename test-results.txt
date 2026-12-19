@@ -1,0 +1,144 @@
+
+before-duo-cover
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxDark]' started.
+REFRESH_TEST empty=true screen=(0.0, 0.0, 466.0, 678.0) surface=(191.0, 16.0, 0.0, 662.0) start=191.0,196.0 value=Optional(0)
+REFRESH_TEST after=Optional(0)
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxDark]' failed (18.359 seconds).
+** TEST EXECUTE FAILED **
+
+pr-before-unfolded-duo
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxDark]' started.
+REFRESH_TEST empty=true screen=(0.0, 0.0, 669.0, 951.0) surface=(0.0, 0.0, 669.0, 951.0) start=334.5,180.0 value=nil
+REFRESH_TEST after=nil
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxDark]' failed (18.130 seconds).
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxRotated]' started.
+REFRESH_TEST empty=true screen=(0.0, 0.0, 669.0, 951.0) surface=(150.0, 0.0, 0.0, 951.0) start=150.0,180.0 value=Optional(0)
+REFRESH_TEST after=Optional(0)
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxRotated]' failed (19.047 seconds).
+** TEST EXECUTE FAILED **
+
+before-ipad
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInbox]' started.
+REFRESH_TEST empty=true screen=(0.0, 0.0, 834.0, 1210.0) surface=(150.0, 0.0, 0.0, 1210.0) start=150.0,180.0 value=Optional(0)
+REFRESH_TEST after=Optional(0)
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInbox]' failed (22.292 seconds).
+Test Case '-[NimbraUITests.RefreshUITests testPopulatedInbox]' started.
+REFRESH_TEST empty=false screen=(0.0, 0.0, 834.0, 1210.0) surface=(0.0, 0.0, 300.0, 1210.0) start=150.0,180.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testPopulatedInbox]' passed (13.308 seconds).
+** TEST EXECUTE FAILED **
+
+before-ipad-landscape
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxRotated]' started.
+REFRESH_TEST empty=true screen=(0.0, 0.0, 1210.0, 834.0) surface=(0.0, 0.0, 1210.0, 834.0) start=605.0,180.0 value=nil
+REFRESH_TEST after=nil
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxRotated]' failed (18.699 seconds).
+** TEST EXECUTE FAILED **
+
+before-phone
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInbox]' started.
+REFRESH_TEST empty=true screen=(0.0, 0.0, 390.0, 844.0) surface=(0.0, 0.0, 390.0, 844.0) start=195.0,180.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInbox]' passed (17.222 seconds).
+Test Case '-[NimbraUITests.RefreshUITests testPopulatedInbox]' started.
+REFRESH_TEST empty=false screen=(0.0, 0.0, 390.0, 844.0) surface=(0.0, 0.0, 390.0, 844.0) start=195.0,180.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testPopulatedInbox]' passed (13.328 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+pr-final-cover
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxDark]' started.
+REFRESH_TEST empty=true screen=(0.0, 0.0, 466.0, 678.0) surface=(0.0, 16.0, 466.0, 662.0) start=233.0,196.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxDark]' passed (14.134 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+pr-final-phone
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxDark]' started.
+REFRESH_TEST empty=true screen=(0.0, 0.0, 390.0, 844.0) surface=(0.0, 0.0, 390.0, 844.0) start=195.0,180.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxDark]' passed (14.117 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+portrait-final-duo
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testElementDragLandscapeDark]' started.
+DUO_SURFACE app=(0.0, 0.0, 669.0, 951.0) surface=(0.0, 15.999999999999943, 951.0, 653.0) screenshot=(950.6666666666666, 668.6666666666666)
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testElementDragLandscapeDark]' passed (16.380 seconds).
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testPortraitArrivalRestoresListColumn]' started.
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testPortraitArrivalRestoresListColumn]' passed (17.654 seconds).
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testPortraitCanvasRefreshFromCentreAndRight]' started.
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testPortraitCanvasRefreshFromCentreAndRight]' passed (20.068 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+portrait-final-ipad
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInbox]' started.
+REFRESH_TEST empty=true screen=(0.0, 0.0, 834.0, 1210.0) surface=(0.0, 0.0, 834.0, 1210.0) start=417.0,180.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInbox]' passed (16.642 seconds).
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxRotated]' started.
+REFRESH_TEST empty=true screen=(0.0, 0.0, 1210.0, 834.0) surface=(328.0, 0.0, 882.0, 834.0) start=769.0,180.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxRotated]' passed (17.891 seconds).
+Test Case '-[NimbraUITests.RefreshUITests testPopulatedInbox]' started.
+REFRESH_TEST empty=false screen=(0.0, 0.0, 834.0, 1210.0) surface=(0.0, 0.0, 300.0, 1210.0) start=150.0,180.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testPopulatedInbox]' passed (14.245 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+integration-phone
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testAllInboxes]' started.
+REFRESH_INTEGRATION expected=1 actual=Optional(1) frame=(0.0, 0.0, 390.0, 844.0)
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testAllInboxes]' passed (19.217 seconds).
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testNewMailArrives]' started.
+REFRESH_INTEGRATION expected=1 actual=Optional(1) frame=(0.0, 0.0, 390.0, 844.0)
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testNewMailArrives]' failed (20.585 seconds).
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testRepeatedChecks]' started.
+REFRESH_INTEGRATION expected=1 actual=Optional(1) frame=(0.0, 0.0, 390.0, 844.0)
+REFRESH_INTEGRATION expected=2 actual=Optional(2) frame=(0.0, 0.0, 390.0, 844.0)
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testRepeatedChecks]' passed (16.155 seconds).
+** TEST EXECUTE FAILED **
+
+integration-ipad
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testAllInboxesRegularWidth]' started.
+REFRESH_INTEGRATION expected=1 actual=Optional(1) frame=(328.0, 0.0, 882.0, 834.0)
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testAllInboxesRegularWidth]' passed (18.385 seconds).
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testNewMailArrivesRegularWidth]' started.
+REFRESH_INTEGRATION expected=1 actual=Optional(1) frame=(328.0, 0.0, 882.0, 834.0)
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testNewMailArrivesRegularWidth]' passed (15.992 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+final-phone-new-mail
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testNewMailArrives]' started.
+REFRESH_INTEGRATION expected=1 actual=Optional(1) frame=(0.0, 0.0, 390.0, 844.0)
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testNewMailArrives]' passed (14.608 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+portrait-final-largest-cover
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxDark]' started.
+REFRESH_TEST empty=true screen=(0.0, 0.0, 466.0, 678.0) surface=(0.0, 16.0, 466.0, 662.0) start=233.0,196.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxDark]' passed (13.480 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+center-phone-check
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxDark]' started.
+REFRESH_TEST empty=true screen=(0.0, 0.0, 390.0, 844.0) surface=(0.0, 0.0, 390.0, 844.0) start=195.0,180.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxDark]' passed (19.532 seconds).
+Test Case '-[NimbraUITests.RefreshUITests testPopulatedInbox]' started.
+REFRESH_TEST empty=false screen=(0.0, 0.0, 390.0, 844.0) surface=(0.0, 0.0, 390.0, 844.0) start=195.0,180.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testPopulatedInbox]' passed (15.257 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+reduce-motion
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testReduceMotionRefresh]' started.
+REFRESH_INTEGRATION expected=1 actual=Optional(1) frame=(0.0, 16.0, 466.0, 662.0)
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testReduceMotionRefresh]' passed (27.621 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+portrait-final-unit-tests
+✔ Test run with 597 tests in 62 suites passed after 10.755 seconds.
+** TEST EXECUTE SUCCEEDED **
+
+Physical acceptance: Jabed confirmed on his iPhone Duo that build 1683 works and approved the pull request.
