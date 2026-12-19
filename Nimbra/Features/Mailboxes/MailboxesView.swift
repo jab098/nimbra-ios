@@ -6,6 +6,7 @@ import SwiftUI
 /// inboxes selected, every account's mailboxes. Each opens its list. Edit puts the accounts
 /// in order (06 · Mailboxes · Edit accounts).
 struct MailboxesView: View {
+    var usesCoverReaderHeader = false
     @Environment(AppModel.self) private var app
     @State private var path = NavigationPath()
     /// The Mailboxes tab tapped while open: back to this list, or up to its top.
@@ -73,6 +74,7 @@ struct MailboxesView: View {
             }
             .navigationDestination(for: MailThread.ID.self) { id in
                 ThreadView(id: id)
+                    .environment(\.usesCoverReaderHeader, usesCoverReaderHeader)
             }
             .task(id: app.accountID) {
                 guard let id = app.accountID else { return }

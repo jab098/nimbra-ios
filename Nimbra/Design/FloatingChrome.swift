@@ -54,6 +54,8 @@ extension EnvironmentValues {
     /// Search, More or chips (07 · Inbox zero on the iPhone Duo, cover and open). The
     /// iPhone keeps them.
     @Entry var inboxZeroIsBare = false
+    /// A mailbox reader on the Duo cover draws its controls over the page, clear of the side status area.
+    @Entry var usesCoverReaderHeader = false
     /// A stack drawing its threads' subject over the system bar (`BarSubjectRow`), for the
     /// animation the bar's own title has not.
     @Entry var barSubject: BarSubject?
@@ -268,6 +270,8 @@ private struct FloatingChromeModifier<First: View, Second: View>: ViewModifier {
     @Environment(InboxHeader.self) private var header: InboxHeader?
     @Environment(\.barSubject) private var barSubject
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.usesCoverReaderHeader) private var usesCoverReaderHeader
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         if let header {
@@ -279,6 +283,17 @@ private struct FloatingChromeModifier<First: View, Second: View>: ViewModifier {
                 .accessibilityAction(.escape) { dismiss() }
                 .background {
                     InboxHeaderDriver(header: header, content: .thread(thread), buttons: (AnyView(first), AnyView(second)), title: title)
+                }
+        } else if usesCoverReaderHeader {
+            content
+                .navigationBarBackButtonHidden()
+                .toolbar(.hidden, for: .navigationBar)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    coverRow
+                }
+                .accessibilityAction(.escape) { dismiss() }
+                .background {
+                    InboxHeaderDriver(header: nil, content: .thread(thread), buttons: nil, title: nil)
                 }
         } else {
             content
@@ -309,6 +324,33 @@ private struct FloatingChromeModifier<First: View, Second: View>: ViewModifier {
                     .sharedBackgroundVisibility(.hidden)
                 }
         }
+    }
+
+    private var coverRow: some View {
+        ZStack {
+            HStack(spacing: FloatingChrome.itemGap) {
+                HeaderBackButton { dismiss() }.chromeGlass()
+                Spacer(minLength: 0)
+                first.chromeGlass()
+                second.chromeGlass()
+            }
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            ZStack {
+                if let title {
+                    NavTitle(title: Text(verbatim: title))
+                        .id(title)
+                        .transition(reduceMotion ? .opacity : AnyTransition(.blurReplace(.upUp)))
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 2 * FloatingChrome.itemSize + FloatingChrome.itemGap + FloatingChrome.titleGap)
+            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35), value: title)
+            .allowsHitTesting(false)
+        }
+        .frame(height: FloatingChrome.itemSize)
+        .padding(.horizontal, FloatingChrome.margin)
+        .padding(.bottom, FloatingChrome.titleGap)
+        .tint(Color.textPrimary)
     }
 }
 
