@@ -127,32 +127,60 @@ enum InboxToolbar {
         }
     }
 
-    /// More: All or Unread, Mark all as read. On the glass a thread's More takes.
-    struct More: View {
+    /// The cover uses the system's individually spaced side toolbar items, as Mailboxes does.
+    struct SideActions: ToolbarContent {
         @Environment(AppModel.self) private var app
 
-        var body: some View {
-            @Bindable var app = app
-            Menu {
-                // All or only the unread, as the list's filter was.
-                Picker(selection: $app.inboxFilter) {
-                    ForEach(InboxFilter.allCases) { filter in
-                        Text(filter.label).tag(filter)
-                    }
+        var body: some ToolbarContent {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    app.isSearching = true
                 } label: {
-                    Text("Show")
+                    Label { Text("Search") } icon: { Icon(.search) }
                 }
-                .pickerStyle(.inline)
-                // MARK: Selection
-                if let key = app.inboxKey, !app.selectableThreads(in: key).isEmpty {
-                    Button("Select") { app.beginSelecting(in: key) }
+            }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    MoreItems()
+                } label: {
+                    Label { Text("More") } icon: { Icon(.more) }
                 }
-                Button("Mark all as read") { Task { await app.markAllRead() } }
+            }
+        }
+    }
+
+    /// More, on the glass a thread's More takes.
+    struct More: View {
+        var body: some View {
+            Menu {
+                MoreItems()
             } label: {
                 ChromeIcon(icon: .more)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("More"))
+        }
+    }
+
+    /// The inbox's filter and actions, shared by its header and native toolbar.
+    private struct MoreItems: View {
+        @Environment(AppModel.self) private var app
+
+        var body: some View {
+            @Bindable var app = app
+            Picker(selection: $app.inboxFilter) {
+                ForEach(InboxFilter.allCases) { filter in
+                    Text(filter.label).tag(filter)
+                }
+            } label: {
+                Text("Show")
+            }
+            .pickerStyle(.inline)
+            if let key = app.inboxKey, !app.selectableThreads(in: key).isEmpty {
+                Button("Select") { app.beginSelecting(in: key) }
+            }
+            Button("Mark all as read") { Task { await app.markAllRead() } }
         }
     }
 }

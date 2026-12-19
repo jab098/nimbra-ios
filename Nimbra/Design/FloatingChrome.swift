@@ -345,6 +345,8 @@ private struct EmptyPrincipal: ToolbarContent {
 /// page's and the title blurs out or in; with Reduce Motion they crossfade.
 struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListSecond: View>: View {
     let header: InboxHeader
+    /// The list uses the Duo cover's native side toolbar for Search and More.
+    var listActionsOnSide = false
     let back: () -> Void
     @ViewBuilder var listLeading: ListLeading
     @ViewBuilder var listTitle: ListTitle
@@ -380,6 +382,10 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         zeroIsBare && header.shown == .list && app.isWholeInboxZero
     }
 
+    private var hidesListActions: Bool {
+        titleOnly || (listActionsOnSide && header.shown == .list)
+    }
+
     @ViewBuilder
     private var row: some View {
         if header.reservesSpace, dynamicTypeSize.isAccessibilitySize, header.shown == .list {
@@ -391,7 +397,9 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         } else {
             ZStack {
                 controls
-                if isNarrow && titleLeads {
+                if listActionsOnSide && header.shown == .list {
+                    title.padding(.horizontal, FloatingChrome.itemSize + FloatingChrome.titleGap)
+                } else if isNarrow && titleLeads {
                     // Beside the account, as there is no room to centre it.
                     title
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -418,13 +426,13 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
                 slot { leading }
             }
             Spacer(minLength: 0)
-            if titleOnly {
+            if hidesListActions {
                 placeholder
             } else {
                 slot { first }
             }
             // Narrow, the Inbox leaves out More (a thread keeps its own).
-            if titleOnly {
+            if hidesListActions {
                 placeholder
             } else if !(isNarrow && header.shown == .list) {
                 slot { second }

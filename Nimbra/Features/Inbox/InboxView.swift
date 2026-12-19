@@ -88,7 +88,12 @@ struct InboxView: View {
             }
             .navigationTitle("Inbox")
             .toolbarTitleDisplayMode(.inline)
-            // The bar's items are the header row's (below).
+            .toolbar {
+                if usesDuoSideReaderToolbar && !app.isSelecting(in: app.inboxKey) {
+                    InboxToolbar.SideActions()
+                }
+            }
+            // The header row draws the account and title, and the controls on ordinary iPhones.
             .inboxHeader(.list)
             .navigationDestination(for: MailThread.ID.self) { id in
                 ThreadView(id: id)
@@ -104,7 +109,7 @@ struct InboxView: View {
                         .accessibilitySortPriority(1)
                         .transition(.opacity)
                 } else if !usesDuoSideReaderToolbar || path.isEmpty {
-                    InboxHeaderRow(header: header) {
+                    InboxHeaderRow(header: header, listActionsOnSide: usesDuoSideReaderToolbar) {
                         if !path.isEmpty { path.removeLast() }
                     } listLeading: {
                         InboxToolbar.Account()
