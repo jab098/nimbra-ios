@@ -30,6 +30,9 @@ nonisolated final class HeaderClearanceUITests: XCTestCase {
         for button in controls {
             XCTAssertGreaterThanOrEqual(button.frame.minY - app.frame.minY, 15.5, "\(name): \(button.label) must clear the top edge by 16 pt")
         }
+        if let sidebar = controls.first(where: { $0.label == "Show sidebar" }) {
+            XCTAssertEqual(sidebar.frame.minX - app.frame.minX, 16, accuracy: 0.5, "\(name): match the top clearance at the leading corner")
+        }
     }
 
     @MainActor private func cover(_ appearance: String) {
@@ -81,5 +84,13 @@ nonisolated final class HeaderClearanceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Compose"].waitForExistence(timeout: 15))
         XCTAssertGreaterThan(app.frame.width, 1100)
         check(app, labels: ["More", "Compose"], name: "ipad-landscape-light")
+        let hide = app.buttons["Hide sidebar"].firstMatch
+        XCTAssertTrue(hide.waitForExistence(timeout: 10))
+        hide.tap()
+        let show = app.buttons["Show sidebar"].firstMatch
+        XCTAssertTrue(show.waitForExistence(timeout: 10))
+        print("IPAD_HIDDEN_SIDEBAR_GEOMETRY app=\(app.frame) button=\(show.frame)")
+        XCTAssertEqual(show.frame.minX - app.frame.minX, 12, accuracy: 0.5)
+        capture("ipad-sidebar-hidden-light")
     }
 }

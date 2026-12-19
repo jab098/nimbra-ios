@@ -66,3 +66,46 @@ Test Case '-[NimbraUITests.HeaderClearanceUITests testLandscapeDark]' passed (10
 
 ✔ Test run with 583 tests in 58 suites passed after 10.528 seconds.
 ** TEST SUCCEEDED **
+
+Corner refinement: initial fix e479cda, revised source 0d0975f
+--- corner-before ---
+INNER_LANDSCAPE screenshot=(950.6666666666666, 668.6666666666666)
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) ["Show sidebar=(12.0, 15.999999999999943, 44.0, 44.0)", "More=(256.0, 15.999999999999943, 44.0, 44.0)", "Compose=(308.0, 15.999999999999943, 44.0, 44.0)"]
+("12.0") is not equal to ("16.0") +/- ("0.5") - landscape-dark: match the top clearance at the leading corner
+Test Case '-[NimbraUITests.HeaderClearanceUITests testLandscapeDark]' failed (10.249 seconds).
+--- corner-fixed-cover ---
+HEADER_GEOMETRY app=(0.0, 0.0, 466.0, 678.0) ["Accounts=(16.0, 16.0, 44.0, 44.0)", "Search=(266.0, 16.0, 44.0, 44.0)", "More=(322.0, 16.0, 44.0, 44.0)"]
+Test Case '-[NimbraUITests.HeaderClearanceUITests testCoverDark]' passed (11.023 seconds).
+HEADER_GEOMETRY app=(0.0, 0.0, 466.0, 678.0) ["Accounts=(16.0, 16.0, 44.0, 44.0)", "Search=(266.0, 16.0, 44.0, 44.0)", "More=(322.0, 16.0, 44.0, 44.0)"]
+Test Case '-[NimbraUITests.HeaderClearanceUITests testCoverLight]' passed (9.716 seconds).
+--- corner-fixed-landscape ---
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) ["Show sidebar=(16.0, 15.999999999999943, 44.0, 44.0)", "More=(256.0, 15.999999999999943, 44.0, 44.0)", "Compose=(308.0, 15.999999999999943, 44.0, 44.0)"]
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) ["Accounts=(16.0, 82.00000000000006, 44.0, 44.0)", "Search=(240.0, 82.00000000000006, 44.0, 44.0)"]
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) ["Show sidebar=(16.0, 15.999999999999943, 44.0, 44.0)", "More=(256.0, 15.999999999999943, 44.0, 44.0)", "Compose=(308.0, 15.999999999999943, 44.0, 44.0)"]
+Test Case '-[NimbraUITests.HeaderClearanceUITests testInnerRotation]' passed (22.762 seconds).
+INNER_LANDSCAPE screenshot=(950.6666666666666, 668.6666666666666)
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) ["Show sidebar=(16.0, 15.999999999999943, 44.0, 44.0)", "More=(256.0, 15.999999999999943, 44.0, 44.0)", "Compose=(308.0, 15.999999999999943, 44.0, 44.0)"]
+Test Case '-[NimbraUITests.HeaderClearanceUITests testLandscapeDark]' passed (10.793 seconds).
+INNER_LANDSCAPE screenshot=(950.6666666666666, 668.6666666666666)
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) ["Show sidebar=(16.0, 15.999999999999943, 44.0, 44.0)", "More=(256.0, 15.999999999999943, 44.0, 44.0)", "Compose=(308.0, 15.999999999999943, 44.0, 44.0)"]
+Test Case '-[NimbraUITests.HeaderClearanceUITests testLandscapeLight]' passed (11.254 seconds).
+--- corner-release-cover ---
+HEADER_GEOMETRY app=(0.0, 0.0, 466.0, 678.0) ["Accounts=(16.0, 16.0, 44.0, 44.0)", "Search=(266.0, 16.0, 44.0, 44.0)", "More=(322.0, 16.0, 44.0, 44.0)"]
+Test Case '-[NimbraUITests.HeaderClearanceUITests testCoverDark]' passed (13.438 seconds).
+--- corner-release-landscape ---
+INNER_LANDSCAPE screenshot=(950.6666666666666, 668.6666666666666)
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) ["Show sidebar=(16.0, 15.999999999999943, 44.0, 44.0)", "More=(256.0, 15.999999999999943, 44.0, 44.0)", "Compose=(308.0, 15.999999999999943, 44.0, 44.0)"]
+Test Case '-[NimbraUITests.HeaderClearanceUITests testLandscapeDark]' passed (14.147 seconds).
+--- corner-release-ipad ---
+HEADER_GEOMETRY app=(0.0, 0.0, 1376.0, 1032.0) ["More=(1324.0, 36.0, 38.0, 36.0)", "Compose=(656.0, 32.0, 44.0, 44.0)"]
+IPAD_HIDDEN_SIDEBAR_GEOMETRY app=(0.0, 0.0, 1376.0, 1032.0) button=(12.0, 32.0, 44.0, 44.0)
+Test Case '-[NimbraUITests.HeaderClearanceUITests testIPad]' passed (18.791 seconds).
+--- corner-largest-cover ---
+HEADER_GEOMETRY app=(0.0, 0.0, 466.0, 678.0) ["Accounts=(16.0, 16.0, 44.0, 44.0)", "Search=(266.0, 16.0, 44.0, 44.0)", "More=(322.0, 16.0, 44.0, 44.0)"]
+Test Case '-[NimbraUITests.HeaderClearanceUITests testCoverDark]' passed (10.467 seconds).
+--- corner-largest-landscape ---
+INNER_LANDSCAPE screenshot=(950.6666666666666, 668.6666666666666)
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) ["Show sidebar=(16.0, 15.999999999999943, 44.0, 44.0)", "More=(256.0, 15.999999999999943, 44.0, 44.0)", "Compose=(308.0, 15.999999999999943, 44.0, 44.0)"]
+Test Case '-[NimbraUITests.HeaderClearanceUITests testLandscapeDark]' passed (12.053 seconds).
+✔ Test run with 583 tests in 58 suites passed after 11.090 seconds.
+** TEST SUCCEEDED **
