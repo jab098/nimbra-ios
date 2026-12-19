@@ -1,0 +1,86 @@
+Nimbra iOS issue #157
+Baseline: a824e37
+Fix: 053e8ab
+Native iOS 27.3 simulators; built-in sample mail only.
+
+--- before ---
+SEARCH EVIDENCE all-inboxes-zero-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE all-inboxes-zero-search size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE dark-empty-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE dark-empty-search-tapped size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE dark-search-after-rotation size=(668.6666666666666, 950.6666666666666) presented=true
+SEARCH EVIDENCE light-empty-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE light-empty-search-tapped size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE light-search-after-rotation size=(668.6666666666666, 950.6666666666666) presented=true
+** TEST EXECUTE FAILED **
+
+--- before-ipad ---
+SEARCH EVIDENCE ipad-all-inboxes-zero-sidebar size=(1210.0, 834.0) presented=false
+SEARCH EVIDENCE ipad-all-inboxes-zero-search size=(1210.0, 834.0) presented=false
+** TEST EXECUTE FAILED **
+
+--- 1531-comparison ---
+SEARCH EVIDENCE dark-empty-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE dark-empty-search-tapped size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE dark-search-after-rotation size=(668.6666666666666, 950.6666666666666) presented=true
+** TEST EXECUTE FAILED **
+
+--- after-duo ---
+SEARCH EVIDENCE all-inboxes-zero-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE all-inboxes-zero-search size=(950.6666666666666, 668.6666666666666) presented=true
+SEARCH EVIDENCE dark-empty-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE dark-empty-search-tapped size=(950.6666666666666, 668.6666666666666) presented=true
+SEARCH EVIDENCE dark-search-after-rotation size=(668.6666666666666, 950.6666666666666) presented=true
+SEARCH EVIDENCE dark-search-back-landscape size=(950.6666666666666, 668.6666666666666) presented=true
+SEARCH EVIDENCE dark-reopened-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE dark-reopened-search size=(950.6666666666666, 668.6666666666666) presented=true
+SEARCH EVIDENCE light-empty-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE light-empty-search-tapped size=(950.6666666666666, 668.6666666666666) presented=true
+SEARCH EVIDENCE light-search-after-rotation size=(668.6666666666666, 950.6666666666666) presented=true
+SEARCH EVIDENCE light-search-back-landscape size=(950.6666666666666, 668.6666666666666) presented=true
+SEARCH EVIDENCE light-reopened-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE light-reopened-search size=(950.6666666666666, 668.6666666666666) presented=true
+SEARCH EVIDENCE populated-inbox-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE populated-inbox-search size=(950.6666666666666, 668.6666666666666) presented=true
+SEARCH EVIDENCE populated-inbox-results size=(950.6666666666666, 668.6666666666666) presented=true
+SEARCH EVIDENCE sent-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE sent-search size=(950.6666666666666, 668.6666666666666) presented=true
+SEARCH EVIDENCE portrait-inbox-search size=(668.6666666666666, 950.6666666666666) presented=true
+** TEST EXECUTE FAILED **
+
+--- after-populated-verified ---
+SEARCH EVIDENCE populated-inbox-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE populated-inbox-search size=(950.6666666666666, 668.6666666666666) presented=true
+SEARCH EVIDENCE populated-inbox-results size=(950.6666666666666, 668.6666666666666) presented=true
+SEARCH EVIDENCE sent-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
+SEARCH EVIDENCE sent-search size=(950.6666666666666, 668.6666666666666) presented=true
+** TEST EXECUTE SUCCEEDED **
+
+--- after-cover-sent ---
+SEARCH EVIDENCE compact-sent-search size=(466.0, 678.0) presented=true
+SEARCH EVIDENCE compact-sent-search-reopened size=(466.0, 678.0) presented=true
+** TEST EXECUTE SUCCEEDED **
+
+--- after-ipad ---
+SEARCH EVIDENCE ipad-all-inboxes-zero-sidebar size=(1210.0, 834.0) presented=false
+SEARCH EVIDENCE ipad-all-inboxes-zero-search size=(1210.0, 834.0) presented=true
+SEARCH EVIDENCE ipad-sent-sidebar size=(1210.0, 834.0) presented=false
+SEARCH EVIDENCE ipad-sent-search size=(1210.0, 834.0) presented=true
+** TEST EXECUTE SUCCEEDED **
+
+--- after-ipad-largest ---
+SEARCH EVIDENCE ipad-all-inboxes-zero-sidebar size=(1210.0, 834.0) presented=false
+SEARCH EVIDENCE ipad-all-inboxes-zero-search size=(1210.0, 834.0) presented=true
+SEARCH EVIDENCE ipad-sent-sidebar size=(1210.0, 834.0) presented=false
+SEARCH EVIDENCE ipad-sent-search size=(1210.0, 834.0) presented=true
+** TEST EXECUTE SUCCEEDED **
+
+--- after-iphone ---
+SEARCH EVIDENCE compact-inbox-search size=(402.0, 874.0) presented=true
+SEARCH EVIDENCE compact-sent-search size=(402.0, 874.0) presented=true
+** TEST EXECUTE SUCCEEDED **
+
+--- units ---
+✔ Test run with 597 tests in 62 suites passed after 13.551 seconds.
+** TEST SUCCEEDED **
+
