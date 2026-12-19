@@ -6,46 +6,56 @@ Native iOS 27.3 simulators; built-in sample mail only.
 --- before ---
 SEARCH EVIDENCE all-inboxes-zero-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE all-inboxes-zero-search size=(950.6666666666666, 668.6666666666666) presented=false
+Test Case '-[NimbraUITests.SearchPresentationUITests testEmptyAllInboxes]' failed (39.917 seconds).
 SEARCH EVIDENCE dark-empty-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE dark-empty-search-tapped size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE dark-search-after-rotation size=(668.6666666666666, 950.6666666666666) presented=true
+Test Case '-[NimbraUITests.SearchPresentationUITests testEmptyCategoryDark]' failed (31.628 seconds).
 SEARCH EVIDENCE light-empty-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE light-empty-search-tapped size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE light-search-after-rotation size=(668.6666666666666, 950.6666666666666) presented=true
+Test Case '-[NimbraUITests.SearchPresentationUITests testEmptyCategoryLight]' failed (26.740 seconds).
 ** TEST EXECUTE FAILED **
 
 --- before-ipad ---
 SEARCH EVIDENCE ipad-all-inboxes-zero-sidebar size=(1210.0, 834.0) presented=false
 SEARCH EVIDENCE ipad-all-inboxes-zero-search size=(1210.0, 834.0) presented=false
+Test Case '-[NimbraUITests.SearchPresentationUITests testIPadRegularSearch]' failed (32.346 seconds).
 ** TEST EXECUTE FAILED **
 
 --- 1531-comparison ---
 SEARCH EVIDENCE dark-empty-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE dark-empty-search-tapped size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE dark-search-after-rotation size=(668.6666666666666, 950.6666666666666) presented=true
+Test Case '-[NimbraUITests.SearchPresentationUITests testEmptyCategoryDark]' failed (37.291 seconds).
 ** TEST EXECUTE FAILED **
 
 --- after-duo ---
 SEARCH EVIDENCE all-inboxes-zero-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE all-inboxes-zero-search size=(950.6666666666666, 668.6666666666666) presented=true
+Test Case '-[NimbraUITests.SearchPresentationUITests testEmptyAllInboxes]' passed (23.034 seconds).
 SEARCH EVIDENCE dark-empty-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE dark-empty-search-tapped size=(950.6666666666666, 668.6666666666666) presented=true
 SEARCH EVIDENCE dark-search-after-rotation size=(668.6666666666666, 950.6666666666666) presented=true
 SEARCH EVIDENCE dark-search-back-landscape size=(950.6666666666666, 668.6666666666666) presented=true
 SEARCH EVIDENCE dark-reopened-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE dark-reopened-search size=(950.6666666666666, 668.6666666666666) presented=true
+Test Case '-[NimbraUITests.SearchPresentationUITests testEmptyCategoryDark]' passed (41.826 seconds).
 SEARCH EVIDENCE light-empty-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE light-empty-search-tapped size=(950.6666666666666, 668.6666666666666) presented=true
 SEARCH EVIDENCE light-search-after-rotation size=(668.6666666666666, 950.6666666666666) presented=true
 SEARCH EVIDENCE light-search-back-landscape size=(950.6666666666666, 668.6666666666666) presented=true
 SEARCH EVIDENCE light-reopened-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE light-reopened-search size=(950.6666666666666, 668.6666666666666) presented=true
+Test Case '-[NimbraUITests.SearchPresentationUITests testEmptyCategoryLight]' passed (34.024 seconds).
 SEARCH EVIDENCE populated-inbox-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE populated-inbox-search size=(950.6666666666666, 668.6666666666666) presented=true
 SEARCH EVIDENCE populated-inbox-results size=(950.6666666666666, 668.6666666666666) presented=true
 SEARCH EVIDENCE sent-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE sent-search size=(950.6666666666666, 668.6666666666666) presented=true
+Test Case '-[NimbraUITests.SearchPresentationUITests testPopulatedInboxAndSent]' failed (45.136 seconds).
 SEARCH EVIDENCE portrait-inbox-search size=(668.6666666666666, 950.6666666666666) presented=true
+Test Case '-[NimbraUITests.SearchPresentationUITests testUnfoldedPortraitSearch]' passed (14.467 seconds).
 ** TEST EXECUTE FAILED **
 
 --- after-populated-verified ---
@@ -54,11 +64,13 @@ SEARCH EVIDENCE populated-inbox-search size=(950.6666666666666, 668.666666666666
 SEARCH EVIDENCE populated-inbox-results size=(950.6666666666666, 668.6666666666666) presented=true
 SEARCH EVIDENCE sent-sidebar size=(950.6666666666666, 668.6666666666666) presented=false
 SEARCH EVIDENCE sent-search size=(950.6666666666666, 668.6666666666666) presented=true
+Test Case '-[NimbraUITests.SearchPresentationUITests testPopulatedInboxAndSent]' passed (39.408 seconds).
 ** TEST EXECUTE SUCCEEDED **
 
 --- after-cover-sent ---
 SEARCH EVIDENCE compact-sent-search size=(466.0, 678.0) presented=true
 SEARCH EVIDENCE compact-sent-search-reopened size=(466.0, 678.0) presented=true
+Test Case '-[NimbraUITests.SearchPresentationUITests testCompactSentSearch]' passed (26.301 seconds).
 ** TEST EXECUTE SUCCEEDED **
 
 --- after-ipad ---
@@ -66,6 +78,7 @@ SEARCH EVIDENCE ipad-all-inboxes-zero-sidebar size=(1210.0, 834.0) presented=fal
 SEARCH EVIDENCE ipad-all-inboxes-zero-search size=(1210.0, 834.0) presented=true
 SEARCH EVIDENCE ipad-sent-sidebar size=(1210.0, 834.0) presented=false
 SEARCH EVIDENCE ipad-sent-search size=(1210.0, 834.0) presented=true
+Test Case '-[NimbraUITests.SearchPresentationUITests testIPadRegularSearch]' passed (33.086 seconds).
 ** TEST EXECUTE SUCCEEDED **
 
 --- after-ipad-largest ---
@@ -73,11 +86,13 @@ SEARCH EVIDENCE ipad-all-inboxes-zero-sidebar size=(1210.0, 834.0) presented=fal
 SEARCH EVIDENCE ipad-all-inboxes-zero-search size=(1210.0, 834.0) presented=true
 SEARCH EVIDENCE ipad-sent-sidebar size=(1210.0, 834.0) presented=false
 SEARCH EVIDENCE ipad-sent-search size=(1210.0, 834.0) presented=true
+Test Case '-[NimbraUITests.SearchPresentationUITests testIPadRegularSearch]' passed (29.228 seconds).
 ** TEST EXECUTE SUCCEEDED **
 
 --- after-iphone ---
 SEARCH EVIDENCE compact-inbox-search size=(402.0, 874.0) presented=true
 SEARCH EVIDENCE compact-sent-search size=(402.0, 874.0) presented=true
+Test Case '-[NimbraUITests.SearchPresentationUITests testCompactInboxAndSent]' passed (32.253 seconds).
 ** TEST EXECUTE SUCCEEDED **
 
 --- units ---
