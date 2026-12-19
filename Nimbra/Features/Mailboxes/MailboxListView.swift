@@ -9,7 +9,11 @@ import SwiftUI
 struct MailboxListView: View {
     let key: ListingKey
     var usesMailboxPath = false
+    /// On the upright Duo the mailbox is the tab's root, with the reader pushed over it.
+    var portraitPath: Binding<[MailThread.ID]>?
+    var onPortraitAccountSelected: () -> Void = {}
     @Environment(AppModel.self) private var app
+    @State private var portraitHeader = InboxHeader(reservesSpace: true)
     @State private var labelEdit: LabelEdit?
     @State private var labelling: LabelRequest?
     @State private var deleting: MailThread.ID?
@@ -27,6 +31,53 @@ struct MailboxListView: View {
     @State private var pulled: CGFloat = 0
 
     var body: some View {
+        if let portraitPath {
+            NavigationStack(path: portraitPath) {
+                list
+                    .inboxHeader(.list)
+                    .navigationDestination(for: MailThread.ID.self) { id in
+                        ThreadView(id: id)
+                    }
+            }
+            .environment(portraitHeader)
+            .overlay(alignment: .top) {
+                Group {
+                    if app.isSelecting(in: key), portraitPath.wrappedValue.isEmpty {
+                        SelectionHeaderRow()
+                            .transition(.opacity)
+                    } else {
+                        InboxHeaderRow(header: portraitHeader) {
+                            portraitPath.wrappedValue.removeAll()
+                        } listLeading: {
+                            InboxToolbar.Account(didSelect: onPortraitAccountSelected)
+                        } listTitle: {
+                            NavTitle(title: Text(title), subtitle: subtitle, wrapsAtAccessibilitySizes: true)
+                        } listFirst: {
+                            InboxToolbar.Search()
+                        } listSecond: {
+                            Menu {
+                                moreItems(app.listings[key]?.threads ?? [])
+                            } label: {
+                                ChromeIcon(icon: .more)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("More"))
+                        }
+                    }
+                }
+                .accessibilitySortPriority(1)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                    portraitHeader.reservedHeight = $0
+                }
+            }
+            .animation(.smooth(duration: 0.25), value: app.isSelecting(in: key))
+        } else {
+            list
+        }
+    }
+
+    @ViewBuilder
+    private var list: some View {
         let listing = app.listings[key]
         let threads = listing?.threads ?? []
         ScrollView {
@@ -102,52 +153,7 @@ struct MailboxListView: View {
         // MARK: Selection: Cancel takes Back's place.
         .navigationBarBackButtonHidden(app.isSelecting(in: key))
         .toolbar {
-            if app.isSelecting(in: key) {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        withAnimation(.smooth(duration: 0.25)) { app.endSelecting() }
-                    } label: {
-                        Label { Text("Cancel") } icon: { Icon(.x) }
-                    }
-                }
-                ToolbarItem(placement: .principal) {
-                    SelectionTitle()
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(app.isAllSelected ? "Deselect all" : "Select all") {
-                        if app.isAllSelected { app.deselectAll() } else { Task { await app.selectAll() } }
-                    }
-                }
-            } else {
-            ToolbarItem(placement: .principal) {
-                NavTitle(title: Text(title), subtitle: subtitle)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    app.isSearching = true
-                } label: {
-                    Label { Text("Search") } icon: { Icon(.search) }
-                }
-            }
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    if !threads.isEmpty {
-                        Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
-                    }
-                    Button("Mark all as read") { Task { await markAllRead(threads) } }
-                    if case .label(let id) = key.mailbox, let label = app.labels(key.account).first(where: { $0.id == id }) {
-                        Divider()
-                        Button("Edit…") { labelEdit = .rename(label, account: key.account) }
-                        Button(role: .destructive) { labelEdit = .delete(label, account: key.account) } label: {
-                            app.account(key.account)?.kind.hasLabels == false ? Text("Delete folder…") : Text("Delete label…")
-                        }
-                    }
-                } label: {
-                    Label { Text("More") } icon: { Icon(.more) }
-                }
-            }
-            }
+            if portraitPath == nil { listToolbar(threads) }
         }
         .task(id: key) {
             if DemoLaunch.bool("EmptyBin"), AppModel.bin(of: key.mailbox) != nil {
@@ -162,6 +168,61 @@ struct MailboxListView: View {
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         .deletesForever($deleting)
         .emptiesBin($emptying)
+    }
+
+    @ToolbarContentBuilder
+    private func listToolbar(_ threads: [MailThread]) -> some ToolbarContent {
+        if app.isSelecting(in: key) {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    withAnimation(.smooth(duration: 0.25)) { app.endSelecting() }
+                } label: {
+                    Label { Text("Cancel") } icon: { Icon(.x) }
+                }
+            }
+            ToolbarItem(placement: .principal) {
+                SelectionTitle()
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(app.isAllSelected ? "Deselect all" : "Select all") {
+                    if app.isAllSelected { app.deselectAll() } else { Task { await app.selectAll() } }
+                }
+            }
+        } else {
+            ToolbarItem(placement: .principal) {
+                NavTitle(title: Text(title), subtitle: subtitle)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    app.isSearching = true
+                } label: {
+                    Label { Text("Search") } icon: { Icon(.search) }
+                }
+            }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    moreItems(threads)
+                } label: {
+                    Label { Text("More") } icon: { Icon(.more) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func moreItems(_ threads: [MailThread]) -> some View {
+        if !threads.isEmpty {
+            Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
+        }
+        Button("Mark all as read") { Task { await markAllRead(threads) } }
+        if case .label(let id) = key.mailbox, let label = app.labels(key.account).first(where: { $0.id == id }) {
+            Divider()
+            Button("Edit…") { labelEdit = .rename(label, account: key.account) }
+            Button(role: .destructive) { labelEdit = .delete(label, account: key.account) } label: {
+                app.account(key.account)?.kind.hasLabels == false ? Text("Delete folder…") : Text("Delete label…")
+            }
+        }
     }
 
     /// The mailbox's name: its own, a label's, or All inboxes.

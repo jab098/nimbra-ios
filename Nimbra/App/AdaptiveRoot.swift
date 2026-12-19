@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// The signed-in app, laid out for the window's width (`AppLayout`): the tabs on an iPhone,
-/// the list and the thread on an iPhone Duo's open screens, and the sidebar, list and thread
-/// on an iPad.
+/// the full-width mailbox or reader on an upright iPhone Duo, and the split layouts on
+/// wider windows.
 struct AdaptiveRoot: View {
     @Environment(AppModel.self) private var app
     @State private var window: Window?
@@ -20,8 +20,13 @@ struct AdaptiveRoot: View {
             if let window {
                 switch AppLayout(width: window.width) {
                 case .compact: MainTabView(navigation: $navigation)
-                // The list and the thread side by side, the tabs under them.
-                case .duo: DuoSplitView(navigation: $navigation)
+                case .duo:
+                    if DuoPosture.usesSinglePanePortrait(window: window.size, isPhone: UIDevice.current.userInterfaceIdiom == .phone) {
+                        MainTabView(navigation: $navigation, usesFloatingSidebar: true)
+                            .environment(\.horizontalSizeClass, .compact)
+                    } else {
+                        DuoSplitView(navigation: $navigation)
+                    }
                 case .regular: RegularSplitView(navigation: $navigation)
                 }
             } else {
@@ -56,8 +61,13 @@ struct AdaptiveRoot: View {
             )
         } action: { measured in
             // On the first regular-width layout, restore the account scope as before.
-            if window == nil, AppLayout(width: measured.width) == .regular, app.showsEveryAccount {
-                navigation.list = .listing(.allInboxes)
+            if window == nil {
+                let portrait = DuoPosture.usesSinglePanePortrait(window: measured.size, isPhone: UIDevice.current.userInterfaceIdiom == .phone)
+                if (AppLayout(width: measured.width) == .regular || portrait), app.showsEveryAccount {
+                    navigation.list = .listing(.allInboxes)
+                } else if portrait {
+                    app.inboxMergesAccounts = true
+                }
             }
             window = measured
         }
@@ -68,5 +78,6 @@ struct AdaptiveRoot: View {
         let height: CGFloat
         let sideInset: CGFloat
         let topInset: CGFloat
+        var size: CGSize { CGSize(width: width, height: height) }
     }
 }

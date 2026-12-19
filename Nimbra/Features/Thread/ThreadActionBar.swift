@@ -13,6 +13,7 @@ struct ThreadActionBar: View {
     let forward: () -> Void
     /// Beside a narrow list (an iPhone Duo's open portrait): 46 pt actions.
     @Environment(\.threadActionsAreCompact) private var isCompact
+    @Environment(\.threadActionsMatchTabBarHeight) private var matchesTabBarHeight
     /// Kept clear of the screen's leading part (an iPhone Duo's thread alone in landscape).
     @Environment(\.threadActionsLeading) private var leading
 
@@ -30,7 +31,7 @@ struct ThreadActionBar: View {
         // Centred on the tab bar's pill, which sits lower than the safe area's edge; moved,
         // not padded, so the page's inset keeps the capsule's height and its last lines
         // clear it.
-        .offset(y: Self.height / 2 - Self.pillCenterOverSafeArea)
+        .offset(y: height / 2 - Self.pillCenterOverSafeArea)
         .frame(maxWidth: .infinity)
         .padding(.leading, leading)
     }
@@ -39,11 +40,16 @@ struct ThreadActionBar: View {
     private static let actionWidth: CGFloat = 64
     /// Beside a narrow list (Figma: Actions · Compact).
     private static let compactWidth: CGFloat = 46
-    private static let actionHeight: CGFloat = 48
+    private static let standardActionHeight: CGFloat = 48
     /// Around the actions, as the system's bottom bar had them: 330 by 56.
     private static let horizontalInset: CGFloat = 5
     private static let verticalInset: CGFloat = 4
-    private static var height: CGFloat { actionHeight + 2 * verticalInset }
+    /// The native tab bar's 62 pt capsule, including its 4 pt vertical inset.
+    private static let tabBarHeight: CGFloat = 62
+    private var actionHeight: CGFloat {
+        matchesTabBarHeight ? Self.tabBarHeight - 2 * Self.verticalInset : Self.standardActionHeight
+    }
+    private var height: CGFloat { actionHeight + 2 * Self.verticalInset }
     /// The tab bar pill's centre over the bottom safe area's edge (iOS 26: the 62 pt pill
     /// ends 13 pt into the home indicator's band).
     private static let pillCenterOverSafeArea: CGFloat = 18
@@ -53,7 +59,7 @@ struct ThreadActionBar: View {
         Button(action: run) {
             Icon(icon, size: 22)
                 .foregroundStyle(Color.textPrimary)
-                .frame(width: isCompact ? Self.compactWidth : Self.actionWidth, height: Self.actionHeight)
+                .frame(width: isCompact ? Self.compactWidth : Self.actionWidth, height: actionHeight)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
@@ -65,6 +71,8 @@ extension EnvironmentValues {
     /// The thread is beside a narrow list (an iPhone Duo's open portrait): its actions
     /// take less room.
     @Entry var threadActionsAreCompact = false
+    /// The full-width portrait reader replaces the native tab capsule at the same size.
+    @Entry var threadActionsMatchTabBarHeight = false
     /// How much of the screen's leading side the actions stay clear of: they centre in
     /// what is left.
     @Entry var threadActionsLeading: CGFloat = 0

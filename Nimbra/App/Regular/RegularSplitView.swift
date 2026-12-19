@@ -222,16 +222,7 @@ struct RegularSplitView: View {
     @ViewBuilder
     private var floatingSidebar: some View {
         if floatsSidebar {
-            ZStack(alignment: .topLeading) {
-                Color.scrim
-                    .ignoresSafeArea()
-                    .onTapGesture { setSidebar(shown: false) }
-                    .accessibilityLabel(Text("Hide sidebar"))
-                    .accessibilityAddTraits(.isButton)
-                floatingPanel
-                    .padding(8)
-                    .transition(.move(edge: .leading).combined(with: .opacity))
-            }
+            FloatingSidebar(list: $navigation.list) { setSidebar(shown: false) }
         }
     }
 

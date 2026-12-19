@@ -8,7 +8,7 @@ struct InboxView: View {
     /// The window's open conversation, kept when the adaptive layout changes.
     @Binding var path: [MailThread.ID]
     /// The header row over the stack, morphing between the Inbox's items and a thread's.
-    @State private var header = InboxHeader()
+    @State private var header: InboxHeader
     /// No chips over a bare Inbox zero (the iPhone Duo's cover, `inboxZeroIsBare`).
     @Environment(\.inboxZeroIsBare) private var zeroIsBare
     @Environment(\.usesDuoSideReaderToolbar) private var usesDuoSideReaderToolbar
@@ -17,6 +17,11 @@ struct InboxView: View {
     @State private var scroll = ScrollPosition(edge: .top)
     /// How far the list is pulled down: Inbox zero's words come down with it.
     @State private var pulled: CGFloat = 0
+
+    init(path: Binding<[MailThread.ID]>, reservesHeaderSpace: Bool = false) {
+        _path = path
+        _header = State(initialValue: InboxHeader(reservesSpace: reservesHeaderSpace))
+    }
 
     var body: some View {
         let threads = app.inboxThreads
@@ -93,24 +98,29 @@ struct InboxView: View {
         // The bar's items, drawn over the stack so they stay in place and morph into a
         // thread's on a push (see `InboxHeader`).
         .overlay(alignment: .top) {
-            if app.isSelecting(in: app.inboxKey), path.isEmpty {
-                SelectionHeaderRow()
+            Group {
+                if app.isSelecting(in: app.inboxKey), path.isEmpty {
+                    SelectionHeaderRow()
+                        .accessibilitySortPriority(1)
+                        .transition(.opacity)
+                } else if !usesDuoSideReaderToolbar || path.isEmpty {
+                    InboxHeaderRow(header: header) {
+                        if !path.isEmpty { path.removeLast() }
+                    } listLeading: {
+                        InboxToolbar.Account()
+                    } listTitle: {
+                        InboxToolbar.Title(wrapsAtAccessibilitySizes: header.reservesSpace)
+                    } listFirst: {
+                        InboxToolbar.Search()
+                    } listSecond: {
+                        InboxToolbar.More()
+                    }
+                    // Before the page under it, as the bar's items were.
                     .accessibilitySortPriority(1)
-                    .transition(.opacity)
-            } else if !usesDuoSideReaderToolbar || path.isEmpty {
-            InboxHeaderRow(header: header) {
-                if !path.isEmpty { path.removeLast() }
-            } listLeading: {
-                InboxToolbar.Account()
-            } listTitle: {
-                InboxToolbar.Title()
-            } listFirst: {
-                InboxToolbar.Search()
-            } listSecond: {
-                InboxToolbar.More()
+                }
             }
-            // Before the page under it, as the bar's items were.
-            .accessibilitySortPriority(1)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                if header.reservesSpace { header.reservedHeight = $0 }
             }
         }
         .animation(.smooth(duration: 0.25), value: app.isSelecting(in: app.inboxKey))

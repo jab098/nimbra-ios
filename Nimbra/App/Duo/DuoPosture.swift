@@ -14,6 +14,11 @@ nonisolated enum DuoPosture: Equatable, Sendable {
     /// The Duo's cover is wider than an ordinary iPhone's display.
     static let widestPhoneWidth: CGFloat = 440
 
+    /// The unfolded Duo held upright uses the full display for the mailbox or reader.
+    static func usesSinglePanePortrait(window: CGSize, isPhone: Bool) -> Bool {
+        isPhone && AppLayout(width: window.width) == .duo && DuoPosture(window: window) == .portrait
+    }
+
     /// The cover and the unfolded landscape display reserve horizontal space for system bars.
     static func usesVerticalReaderToolbar(window: CGSize, sideInset: CGFloat, isPhone: Bool) -> Bool {
         guard isPhone, sideInset >= 44, window.width > widestPhoneWidth else { return false }

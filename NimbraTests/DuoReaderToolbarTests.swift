@@ -3,6 +3,14 @@ import Testing
 @testable import Nimbra
 
 struct DuoReaderToolbarTests {
+    @Test func onlyOpenPhonePortraitUsesOneContentPane() {
+        #expect(DuoPosture.usesSinglePanePortrait(window: CGSize(width: 669, height: 951), isPhone: true))
+        #expect(!DuoPosture.usesSinglePanePortrait(window: CGSize(width: 951, height: 669), isPhone: true))
+        #expect(!DuoPosture.usesSinglePanePortrait(window: CGSize(width: 466, height: 678), isPhone: true))
+        #expect(!DuoPosture.usesSinglePanePortrait(window: CGSize(width: 430, height: 932), isPhone: true))
+        #expect(!DuoPosture.usesSinglePanePortrait(window: CGSize(width: 669, height: 951), isPhone: false))
+    }
+
     @Test func coverAndOpenLandscapeUseVerticalReaderControls() {
         #expect(DuoPosture.usesVerticalReaderToolbar(
             window: CGSize(width: 466, height: 678), sideInset: 84, isPhone: true
