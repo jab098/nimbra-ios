@@ -7,7 +7,8 @@ import SwiftUI
 /// in order (06 · Mailboxes · Edit accounts).
 struct MailboxesView: View {
     @Environment(AppModel.self) private var app
-    @State private var path = NavigationPath()
+    @Binding private var mailbox: ListingKey?
+    @State private var path: NavigationPath
     /// The Mailboxes tab tapped while open: back to this list, or up to its top.
     @Environment(\.tabReselections) private var reselections
     @State private var scroll = ScrollPosition(edge: .top)
@@ -23,6 +24,13 @@ struct MailboxesView: View {
     /// (Settings opens it in the app).
     @State private var showsBlocked = UserDefaults.standard.string(forKey: "Present") == "blocked-senders"
     #endif
+
+    init(mailbox: Binding<ListingKey?> = .constant(nil)) {
+        _mailbox = mailbox
+        var path = NavigationPath()
+        if let key = mailbox.wrappedValue { path.append(key) }
+        _path = State(initialValue: path)
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -109,6 +117,9 @@ struct MailboxesView: View {
             }
             #endif
         }
+        .onChange(of: path.isEmpty) { _, isEmpty in
+            if isEmpty { mailbox = nil }
+        }
         // The bar's items as the Inbox draws its own, over the stack at the very same places
         // (the account, the title, the button on the right), so nothing moves between the
         // tabs. A mailbox pushed over the list has the system's bar.
@@ -131,7 +142,7 @@ struct MailboxesView: View {
         .task {
             let demo: [String: Mailbox] = ["drafts": .drafts, "trash": .trash, "spam": .spam]
             guard let mailbox = UserDefaults.standard.string(forKey: "Mailbox").flatMap({ demo[$0] }), path.isEmpty else { return }
-            path.append(ListingKey(account: SampleData.work.id, mailbox: mailbox))
+            openMailbox(ListingKey(account: SampleData.work.id, mailbox: mailbox))
             guard let thread = UserDefaults.standard.string(forKey: "DraftEdit") else { return }
             try? await Task.sleep(for: .seconds(1))
             await app.openDraft(thread: MailThread.ID(account: SampleData.work.id, thread: thread))
@@ -145,6 +156,15 @@ struct MailboxesView: View {
             app.close(composer)
         }
         #endif
+    }
+
+    private func openMailbox(_ key: ListingKey) {
+        if let opensMailbox {
+            opensMailbox(key)
+        } else {
+            mailbox = key
+            path.append(key)
+        }
     }
 
     // MARK: Accounts
@@ -171,7 +191,7 @@ struct MailboxesView: View {
                     // Selected, it lists every account's mailboxes here; it opens All inboxes.
                     Button {
                         app.showsEveryAccount = true
-                        if let opensMailbox { opensMailbox(.allInboxes) } else { path.append(ListingKey.allInboxes) }
+                        openMailbox(.allInboxes)
                     } label: {
                         MailboxRow(
                             icon: .mail, iconColor: .accent, title: Text("All inboxes"), count: app.allInboxesUnread, divider: false,
@@ -238,7 +258,7 @@ struct MailboxesView: View {
         SectionHeader("MAILBOX · EVERY ACCOUNT")
         GroupCard {
             ForEach(Array(app.everyAccountMailboxes.enumerated()), id: \.element) { index, mailbox in
-                MailboxLink(key: .every(mailbox)) {
+                Button { openMailbox(.every(mailbox)) } label: {
                     MailboxRow(
                         icon: mailbox.icon, title: mailbox.title.map { Text($0) } ?? Text(verbatim: ""),
                         count: app.everyCount(mailbox), divider: index > 0
@@ -287,7 +307,7 @@ struct MailboxesView: View {
         GroupCard {
             ForEach(Array(shown.enumerated()), id: \.element.id) { index, node in
                 let label = node.label
-                MailboxLink(key: ListingKey(account: account.id, mailbox: .label(id: label.id))) {
+                Button { openMailbox(ListingKey(account: account.id, mailbox: .label(id: label.id))) } label: {
                     LabelTreeRow(
                         node: node, count: app.count(.label(id: label.id), in: account.id),
                         isFolded: LabelFolds.isFolded(label.name, in: account.id, folds), divider: index > 0
@@ -339,7 +359,7 @@ struct MailboxesView: View {
     }
 
     private func link(_ mailbox: Mailbox, in account: Account, divider: Bool) -> some View {
-        MailboxLink(key: ListingKey(account: account.id, mailbox: mailbox)) {
+        Button { openMailbox(ListingKey(account: account.id, mailbox: mailbox)) } label: {
             MailboxRow(
                 icon: mailbox.icon, title: mailbox.title.map { Text($0) } ?? Text(verbatim: ""),
                 count: app.count(mailbox, in: account.id), divider: divider
@@ -351,22 +371,6 @@ struct MailboxesView: View {
 
 #Preview {
     MailboxesView().environment(AppModel.sample())
-}
-
-/// A mailbox's row: opens its list, pushed over Mailboxes, or beside it where something
-/// says so (`opensMailbox`).
-private struct MailboxLink<Label: View>: View {
-    let key: ListingKey
-    @ViewBuilder let label: Label
-    @Environment(\.opensMailbox) private var opensMailbox
-
-    var body: some View {
-        if let opensMailbox {
-            Button { opensMailbox(key) } label: { label }
-        } else {
-            NavigationLink(value: key) { label }
-        }
-    }
 }
 
 extension EnvironmentValues {
