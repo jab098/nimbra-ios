@@ -1,0 +1,88 @@
+## baseline-device-retry
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPortraitDark]' started.
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(240.0, 82.00000000000006, 44.0, 44.0) primary=(108.66666412353516, 94.00000000000006, 96.00000762939453, 35.66667175292969)
+-[NimbraUITests.DuoInboxHeaderUITests testPortraitDark] : XCTAssertGreaterThanOrEqual failed: ("94.00000000000006") is less than ("134.00000000000006")
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPortraitDark]' failed (7.890 seconds).
+** TEST EXECUTE FAILED **
+
+## latest-main-baseline
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPortraitDark]' started.
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(240.0, 82.00000000000006, 44.0, 44.0) primary=(108.66666412353516, 94.00000000000006, 96.00000762939453, 35.66667175292969)
+-[NimbraUITests.DuoInboxHeaderUITests testPortraitDark] : XCTAssertGreaterThanOrEqual failed: ("94.00000000000006") is less than ("134.00000000000006")
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPortraitDark]' failed (8.093 seconds).
+** TEST FAILED **
+
+## rebased-unit
+✔ Suite InboxHeaderLayoutTests passed after 0.027 seconds.
+✔ Test run with 575 tests in 57 suites passed after 9.146 seconds.
+** TEST SUCCEEDED **
+
+## rebased-device
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testMailboxThreadPush]' started.
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(240.0, 82.00000000000006, 44.0, 44.0) primary=(108.66666412353516, 138.00000000000006, 96.00000762939453, 35.666671752929716)
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testMailboxThreadPush]' passed (16.250 seconds).
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPortraitDark]' started.
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(240.0, 82.00000000000006, 44.0, 44.0) primary=(108.66666412353516, 138.00000000000006, 96.00000762939453, 35.666671752929716)
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPortraitDark]' passed (16.562 seconds).
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPortraitLight]' started.
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(240.0, 82.00000000000006, 44.0, 44.0) primary=(108.66666412353516, 138.00000000000006, 96.00000762939453, 35.666671752929716)
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPortraitLight]' passed (16.338 seconds).
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testRotation]' started.
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(240.0, 82.00000000000006, 44.0, 44.0) primary=(108.66666412353516, 138.00000000000006, 96.00000762939453, 35.666671752929716)
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(240.0, 82.00000000000006, 44.0, 44.0) primary=(108.66666412353516, 138.00000000000006, 93.33333587646484, 35.666671752929716)
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testRotation]' passed (14.624 seconds).
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testSelectedReader]' started.
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(240.0, 82.00000000000006, 44.0, 44.0) primary=(108.66666412353516, 138.00000000000006, 96.00000762939453, 35.666671752929716)
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(240.0, 82.00000000000006, 44.0, 44.0) primary=(108.66666412353516, 138.00000000000006, 93.33333587646484, 35.666671752929716)
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testSelectedReader]' passed (14.222 seconds).
+** TEST SUCCEEDED **
+
+## rebased-largest-final
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testLargestText]' started.
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(240.0, 82.00000000000006, 44.0, 44.0) primary=(200.6666717529297, 304.6666564941407, 217.6666717529297, 73.33334350585938)
+LARGEST_CHIP scroller=(0.0, 304.66666666666674, 300.0, 73.33333333333331) primary=(60.66666793823242, 304.6666564941407, 217.6666717529297, 73.33334350585938) visible=(60.66666793823242, 304.66666666666674, 217.6666717529297, 73.33333333333331)
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testLargestText]' passed (10.776 seconds).
+** TEST SUCCEEDED **
+
+## phone-final
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPhoneOrCover]' started.
+COMPACT_HEADER_READY app=(0.0, 0.0, 402.0, 874.0) accounts=(16.0, 62.0, 44.0, 44.0) search=(286.0, 62.0, 44.0, 44.0) row=(0.0, 320.0, 402.0, 109.0)
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPhoneOrCover]' passed (10.656 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+## rebased-phone17e
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPhoneOrCover]' started.
+COMPACT_HEADER_READY app=(0.0, 0.0, 390.0, 844.0) accounts=(16.0, 47.0, 44.0, 44.0) search=(274.0, 47.0, 44.0, 44.0) row=(0.0, 305.0, 390.0, 109.0)
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPhoneOrCover]' passed (11.140 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+## rebased-ipad
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testIPad]' started.
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testIPad]' passed (10.625 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+## rebased-cover
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPhoneOrCover]' started.
+COMPACT_HEADER_READY app=(0.0, 0.0, 466.0, 678.0) accounts=(16.0, 0.0, 44.0, 44.0) search=(266.0, 0.0, 44.0, 44.0) row=(0.0, 286.0, 382.0, 109.0)
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPhoneOrCover]' passed (11.126 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+## rebased-sim-portrait
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPortraitDark]' started.
+HEADER_GEOMETRY app=(0.0, 0.0, 669.0, 951.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(240.0, 82.00000000000006, 44.0, 44.0) primary=(108.66666412353516, 138.00000000000006, 96.00000762939453, 35.666671752929716)
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPortraitDark]' passed (19.638 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+## baseline-cover
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPhoneOrCover]' started.
+COMPACT_HEADER_READY app=(0.0, 0.0, 466.0, 678.0) accounts=(16.0, 0.0, 44.0, 44.0) search=(266.0, 0.0, 44.0, 44.0) row=(0.0, 286.0, 382.0, 109.0)
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testPhoneOrCover]' passed (7.519 seconds).
+** TEST SUCCEEDED **
+
+## fold-unfold-device
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testCoverThenUnfold]' started.
+COMPACT_HEADER_READY app=(0.0, 0.0, 466.0, 678.0) accounts=(16.0, 0.0, 44.0, 44.0) search=(266.0, 0.0, 44.0, 44.0) row=(0.0, 285.3333333333333, 382.0, 109.0)
+READY_TO_UNFOLD
+-[NimbraUITests.DuoInboxHeaderUITests testCoverThenUnfold] : XCTAssertEqual failed: ("XCTWaiterResult(rawValue: 2)") is not equal to ("XCTWaiterResult(rawValue: 1)")
+Test Case '-[NimbraUITests.DuoInboxHeaderUITests testCoverThenUnfold]' failed (116.249 seconds).
+** TEST FAILED **
