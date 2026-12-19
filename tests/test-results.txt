@@ -1,0 +1,60 @@
+=== baseline ===
+landscape-split-dark reader controls: ["Done (389.0, 45.99999999999994, 76.66666666666669, 36.0)", "Snooze (481.6666666666667, 45.99999999999994, 92.00000000000006, 36.0)", "Reply (589.6666666666667, 45.99999999999994, 79.66666666666652, 36.0)", "Forward (685.3333333333333, 45.99999999999994, 97.33333333333337, 36.0)"]
+NimbraUITests/ActionBarsEvidenceTests.swift:38: error: -[NimbraUITests.ActionBarsEvidenceTests testLandscapeActionBarPlacement] : XCTAssertGreaterThan failed: ("45.99999999999994") is not greater than ("480.0") - The action capsule should be below the conversation on the unfolded landscape display
+Test Case '-[NimbraUITests.ActionBarsEvidenceTests testLandscapeActionBarPlacement]' failed (11.874 seconds).
+** TEST EXECUTE FAILED **
+
+=== fixed ===
+landscape-split-dark reader controls: ["Done (488.0, 574.9999999999999, 64.0, 48.0)", "Snooze (552.0, 574.9999999999999, 64.0, 48.0)", "Reply (616.0, 574.9999999999999, 64.0, 48.0)", "Forward (680.0, 574.9999999999999, 64.0, 48.0)"]
+landscape-fullscreen-dark reader controls: ["Done (28.66666666666663, 574.9999999999999, 64.0, 48.0)", "Snooze (92.66666666666663, 574.9999999999999, 64.0, 48.0)", "Reply (156.66666666666663, 574.9999999999999, 64.0, 48.0)", "Forward (220.66666666666663, 574.9999999999999, 64.0, 48.0)"]
+landscape-restored-dark reader controls: ["Done (488.0, 574.9999999999999, 64.0, 48.0)", "Snooze (552.0, 574.9999999999999, 64.0, 48.0)", "Reply (616.0, 574.9999999999999, 64.0, 48.0)", "Forward (680.0, 574.9999999999999, 64.0, 48.0)"]
+Test Case '-[NimbraUITests.ActionBarsEvidenceTests testLandscapeActionBarPlacement]' passed (19.431 seconds).
+landscape-split-light reader controls: ["Done (488.0, 574.9999999999999, 64.0, 48.0)", "Snooze (552.0, 574.9999999999999, 64.0, 48.0)", "Reply (616.0, 574.9999999999999, 64.0, 48.0)", "Forward (680.0, 574.9999999999999, 64.0, 48.0)"]
+landscape-rotated-light reader controls: ["Done (488.0, 574.9999999999999, 64.0, 48.0)", "Snooze (552.0, 574.9999999999999, 64.0, 48.0)", "Reply (616.0, 574.9999999999999, 64.0, 48.0)", "Forward (680.0, 574.9999999999999, 64.0, 48.0)"]
+Test Case '-[NimbraUITests.ActionBarsEvidenceTests testLandscapeLightAndRotation]' passed (20.148 seconds).
+landscape-multiple-recipients reader controls: ["Done (456.0, 574.9999999999999, 64.0, 48.0)", "Snooze (520.0, 574.9999999999999, 64.0, 48.0)", "Reply (584.0, 574.9999999999999, 64.0, 48.0)", "Forward (712.0, 574.9999999999999, 64.0, 48.0)"]
+landscape-undo-restored reader controls: ["Done (488.0, 574.9999999999999, 64.0, 48.0)", "Snooze (552.0, 574.9999999999999, 64.0, 48.0)", "Reply (616.0, 574.9999999999999, 64.0, 48.0)", "Forward (680.0, 574.9999999999999, 64.0, 48.0)"]
+Test Case '-[NimbraUITests.ActionBarsEvidenceTests testLandscapeReplyAllAndDoneUndo]' passed (19.074 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+=== extra ===
+landscape-split-dark reader controls: ["Done (488.0, 574.9999999999999, 64.0, 48.0)", "Snooze (552.0, 574.9999999999999, 64.0, 48.0)", "Reply (616.0, 574.9999999999999, 64.0, 48.0)", "Forward (680.0, 574.9999999999999, 64.0, 48.0)"]
+landscape-fullscreen-dark reader controls: ["Done (28.66666666666663, 574.9999999999999, 64.0, 48.0)", "Snooze (92.66666666666663, 574.9999999999999, 64.0, 48.0)", "Reply (156.66666666666663, 574.9999999999999, 64.0, 48.0)", "Forward (220.66666666666663, 574.9999999999999, 64.0, 48.0)"]
+landscape-restored-dark reader controls: ["Done (488.0, 574.9999999999999, 64.0, 48.0)", "Snooze (552.0, 574.9999999999999, 64.0, 48.0)", "Reply (616.0, 574.9999999999999, 64.0, 48.0)", "Forward (680.0, 574.9999999999999, 64.0, 48.0)"]
+Test Case '-[NimbraUITests.ActionBarsEvidenceTests testLandscapeActionBarPlacement]' passed (18.708 seconds).
+Test Case '-[NimbraUITests.ActionBarsEvidenceTests testLandscapeAnswerActions]' passed (28.805 seconds).
+landscape-next-thread reader controls: ["Done (488.0, 574.9999999999999, 64.0, 48.0)", "Snooze (552.0, 574.9999999999999, 64.0, 48.0)", "Reply (616.0, 574.9999999999999, 64.0, 48.0)", "Forward (680.0, 574.9999999999999, 64.0, 48.0)"]
+landscape-starred-mailbox reader controls: ["Done (488.0, 574.9999999999999, 64.0, 48.0)", "Snooze (552.0, 574.9999999999999, 64.0, 48.0)", "Reply (616.0, 574.9999999999999, 64.0, 48.0)", "Forward (680.0, 574.9999999999999, 64.0, 48.0)"]
+Test Case '-[NimbraUITests.ActionBarsEvidenceTests testLandscapeMailboxAndNativeReaderControls]' passed (20.165 seconds).
+landscape-snooze-restored reader controls: ["Done (488.0, 574.9999999999999, 64.0, 48.0)", "Snooze (552.0, 574.9999999999999, 64.0, 48.0)", "Reply (616.0, 574.9999999999999, 64.0, 48.0)", "Forward (680.0, 574.9999999999999, 64.0, 48.0)"]
+Test Case '-[NimbraUITests.ActionBarsEvidenceTests testLandscapeSnoozeAndUndo]' passed (21.806 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+=== final-ui ===
+landscape-split-light reader controls: ["Done (488.0, 574.9999999999999, 64.0, 48.0)", "Snooze (552.0, 574.9999999999999, 64.0, 48.0)", "Reply (616.0, 574.9999999999999, 64.0, 48.0)", "Forward (680.0, 574.9999999999999, 64.0, 48.0)"]
+landscape-rotated-light reader controls: ["Done (488.0, 574.9999999999999, 64.0, 48.0)", "Snooze (552.0, 574.9999999999999, 64.0, 48.0)", "Reply (616.0, 574.9999999999999, 64.0, 48.0)", "Forward (680.0, 574.9999999999999, 64.0, 48.0)"]
+Test Case '-[NimbraUITests.ActionBarsEvidenceTests testLandscapeLightAndRotation]' passed (23.185 seconds).
+landscape-long-message-initial reader controls: ["Done (456.0, 574.9999999999999, 64.0, 48.0)", "Snooze (520.0, 574.9999999999999, 64.0, 48.0)", "Reply (584.0, 574.9999999999999, 64.0, 48.0)", "Forward (712.0, 574.9999999999999, 64.0, 48.0)"]
+Test Case '-[NimbraUITests.ActionBarsEvidenceTests testLandscapeLongReaderScrollsClearOfCapsule]' passed (13.772 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+=== largest-type ===
+landscape-largest-type reader controls: ["Done (488.0, 574.9999999999999, 64.0, 48.0)", "Snooze (552.0, 574.9999999999999, 64.0, 48.0)", "Reply (616.0, 574.9999999999999, 64.0, 48.0)", "Forward (680.0, 574.9999999999999, 64.0, 48.0)"]
+Test Case '-[NimbraUITests.ActionBarsEvidenceTests testLandscapeAccessibilityActionBar]' passed (7.430 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+=== compact ===
+Test Case '-[NimbraUITests.ActionBarsEvidenceTests testCompactReader]' passed (13.090 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+=== cover ===
+Test Case '-[NimbraUITests.ActionBarsEvidenceTests testCompactReader]' passed (9.229 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+=== ipad-final ===
+Test Case '-[NimbraUITests.ActionBarsEvidenceTests testIPadTopActions]' passed (13.894 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+=== unit ===
+✔ Test run with 597 tests in 62 suites passed after 8.381 seconds.
+** TEST SUCCEEDED **
