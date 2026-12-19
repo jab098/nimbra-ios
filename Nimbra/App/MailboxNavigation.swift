@@ -1,5 +1,5 @@
 /// The mailbox shown by the signed-in window, shared by its adaptive layouts.
-struct MailboxNavigation {
+nonisolated struct MailboxNavigation {
     var tab: AppTab = .inbox
     /// The mailbox opened from Mailboxes, also while the Inbox tab is shown.
     var mailbox: ListingKey?
