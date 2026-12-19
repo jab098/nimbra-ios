@@ -57,6 +57,12 @@ struct MainTabView: View {
         }
         // The bar shrinks while a list scrolls down, as Apple's own apps' do.
         .tabBarMinimizeBehavior(.onScrollDown)
+        .background {
+            if usesFloatingSidebar {
+                ComposeTabAction { Task { await app.compose() } }
+                    .allowsHitTesting(false)
+            }
+        }
         .accessibilityHidden(showsSidebar)
         .overlay {
             if showsSidebar {
