@@ -15,14 +15,11 @@ struct DuoSplitView: View {
     @Environment(AppModel.self) private var app
     /// The window's size, safe areas included.
     @State private var window: CGSize?
-    /// Debug builds open Mailboxes at launch, for screenshots: `-Tab mailboxes`.
-    @State private var choice = DuoTabChoice.tab(DemoLaunch.string("Tab") == "mailboxes" ? .mailboxes : .inbox)
+    @Binding var navigation: MailboxNavigation
     /// The thread open beside the list.
     @State private var selection: MailThread.ID? = DuoSplitView.openedAtLaunch
     /// The list is on screen; the Sidebar button hides it.
     @State private var showsList = DemoLaunch.string("DuoList") != "hidden"
-    /// On Mailboxes, the mailbox listed beside them (the account's Inbox until one is chosen).
-    @State private var mailbox: ListingKey?
 
     var body: some View {
         @Bindable var app = app
@@ -38,7 +35,7 @@ struct DuoSplitView: View {
         // A tapped notification's thread opens beside the Inbox.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
             guard let notified else { return }
-            choice = .tab(.inbox)
+            navigation.tab = .inbox
             selection = notified.id
             app.notifiedThread = nil
         }
@@ -90,7 +87,7 @@ struct DuoSplitView: View {
 
     /// 07 · Inbox zero: the Inbox is empty, and listed.
     private var isInboxZero: Bool {
-        choice == .tab(.inbox) && app.inboxThreads.isEmpty && app.inboxListing?.isListed == true
+        navigation.tab == .inbox && app.inboxThreads.isEmpty && app.inboxListing?.isListed == true
     }
 
     /// The line between the list and the thread (Figma: Divider, border/subtle); none
@@ -109,7 +106,19 @@ struct DuoSplitView: View {
     /// Inbox and Mailboxes in the system's Liquid Glass tab bar, and Compose beside it, as
     /// on the iPhone (`MainTabView`), around what `content` shows for a tab.
     private func tabs<Content: View>(@ViewBuilder content: @escaping (AppTab) -> Content) -> some View {
-        TabView(selection: $choice) {
+        TabView(selection: Binding {
+            DuoTabChoice.tab(navigation.tab)
+        } set: { chosen in
+            switch chosen {
+            case .tab(let tab):
+                navigation.tab = tab
+                if tab == .mailboxes, navigation.mailbox == nil, app.showsEveryAccount {
+                    navigation.mailbox = .allInboxes
+                }
+            case .compose:
+                Task { await app.compose() }
+            }
+        }) {
             ForEach(AppTab.allCases) { tab in
                 Tab(value: DuoTabChoice.tab(tab)) {
                     content(tab)
@@ -127,12 +136,6 @@ struct DuoSplitView: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         // The floating bar at the bottom, as on the iPhone, also on an iPad's mid widths.
         .environment(\.horizontalSizeClass, .compact)
-        // Choosing Compose opens the composer and leaves the tab as it was.
-        .onChange(of: choice) { previous, chosen in
-            guard chosen == .compose else { return }
-            choice = previous
-            Task { await app.compose() }
-        }
     }
 
     /// The list's side of a tab: the Inbox, or Mailboxes as on the iPhone.
@@ -147,7 +150,7 @@ struct DuoSplitView: View {
         case .mailboxes:
             // A mailbox opens beside them, not over them.
             MailboxesView()
-                .environment(\.opensMailbox) { key in mailbox = key }
+                .environment(\.opensMailbox) { key in navigation.mailbox = key }
         }
     }
 
@@ -162,11 +165,11 @@ struct DuoSplitView: View {
 
     @ViewBuilder
     private func detailContent(window: CGSize, sky: DuoSky, origin: CGPoint) -> some View {
-        switch choice {
-        case .tab(.mailboxes):
+        switch navigation.tab {
+        case .mailboxes:
             // Its threads open in this column, over its list.
             // All inboxes, picked in Mailboxes (this run or the last), until another is chosen.
-            if let mailbox = mailbox ?? (app.showsEveryAccount ? .allInboxes : nil) {
+            if let mailbox = navigation.mailbox ?? (app.showsEveryAccount ? .allInboxes : nil) {
                 NavigationStack {
                     MailboxListView(key: mailbox)
                         .navigationDestination(for: MailThread.ID.self) { id in
@@ -179,7 +182,7 @@ struct DuoSplitView: View {
                     // The account is chosen on Mailboxes beside it (06 · Mailboxes · Open).
                     .environment(\.inboxHeaderHidesAccount, true)
             }
-        default:
+        case .inbox:
             if let selection {
                 NavigationStack {
                     ThreadView(id: selection)

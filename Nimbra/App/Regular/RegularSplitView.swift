@@ -20,15 +20,11 @@ struct RegularSplitView: View {
     @State private var showsSidebar = true
     /// The sidebar floating over the list, where it doesn't.
     @State private var floatsSidebar = false
-    @State private var list: ListChoice
+    @Binding var list: ListChoice
     @State private var selection: MailThread.ID?
     @State private var isThreadFullScreen = RegularSplitView.fullScreenAtLaunch
     /// The width the columns share, once measured.
     @State private var widths: RegularColumnWidths?
-
-    init(list: ListChoice = .inbox) {
-        _list = State(initialValue: list)
-    }
 
     var body: some View {
         Group {

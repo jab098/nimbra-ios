@@ -5,7 +5,7 @@ import SwiftUI
 /// tab of its own.
 struct MainTabView: View {
     @Environment(AppModel.self) private var app
-    @State private var choice = TabChoice.tab(MainTabView.tabAtLaunch)
+    @Binding var navigation: MailboxNavigation
     /// The width inside the safe area: narrower than an iPhone in an iPhone Duo's Split View.
     @State private var width: CGFloat?
     /// The whole window's, safe areas included: wider than any iPhone on the Duo's cover.
@@ -17,11 +17,16 @@ struct MainTabView: View {
 
     var body: some View {
         TabView(selection: Binding {
-            choice
+            TabChoice.tab(navigation.tab)
         } set: { chosen in
-            // The open tab tapped again: back to its first page, or up to the top.
-            if chosen == choice, case .tab(let tab) = chosen { reselections[tab, default: 0] += 1 }
-            choice = chosen
+            switch chosen {
+            case .tab(let tab):
+                // The open tab tapped again: back to its first page, or up to the top.
+                if navigation.tab == tab { reselections[tab, default: 0] += 1 }
+                navigation.tab = tab
+            case .compose:
+                Task { await app.compose() }
+            }
         }) {
             ForEach(AppTab.allCases) { tab in
                 Tab(value: TabChoice.tab(tab)) {
@@ -43,13 +48,7 @@ struct MainTabView: View {
         // A tapped notification's thread opens in the Inbox (`InboxView` pushes it), also
         // when the tap started the app and the tabs are only now on screen.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
-            if notified != nil { choice = .tab(.inbox) }
-        }
-        // Choosing Compose opens the composer and leaves the tab as it was.
-        .onChange(of: choice) { previous, chosen in
-            guard chosen == .compose else { return }
-            choice = previous
-            Task { await app.compose() }
+            if notified != nil { navigation.tab = .inbox }
         }
     }
 
@@ -57,7 +56,7 @@ struct MainTabView: View {
         Group {
             switch tab {
             case .inbox: InboxView()
-            case .mailboxes: MailboxesView()
+            case .mailboxes: MailboxesView(mailbox: $navigation.mailbox)
             }
         }
         // MARK: Sending
@@ -148,18 +147,4 @@ extension EnvironmentValues {
 private enum TabChoice: Hashable {
     case tab(AppTab)
     case compose
-}
-
-extension MainTabView {
-    /// Debug builds open a tab at launch, for screenshots: `-Tab mailboxes`.
-    private static var tabAtLaunch: AppTab {
-        #if DEBUG
-        switch UserDefaults.standard.string(forKey: "Tab") {
-        case "mailboxes": return .mailboxes
-        default: return .inbox
-        }
-        #else
-        return .inbox
-        #endif
-    }
 }

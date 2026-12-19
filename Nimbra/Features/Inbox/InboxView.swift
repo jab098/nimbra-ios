@@ -149,5 +149,5 @@ extension InboxView {
 }
 
 #Preview {
-    MainTabView().environment(AppModel.sample())
+    AdaptiveRoot().environment(AppModel.sample())
 }
