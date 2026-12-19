@@ -1,0 +1,146 @@
+Upstream: 08b6b16. Fixed: fbdf53c. iOS/iPadOS 27.3 sample-data simulators.
+The numeric orientation values are UIDeviceOrientation requests. On Duo the displayed geometry determines the interface orientation.
+
+Upstream Duo
+ROTATION Starred 1->3 frame (0.0, 0.0, 669.0, 951.0) -> (0.0, 0.0, 669.0, 951.0) before=true after=false
+ROTATION Done 3->1 frame (0.0, 0.0, 669.0, 951.0) -> (0.0, 0.0, 669.0, 951.0) before=true after=false
+ROTATION Starred 4->1 frame (0.0, 0.0, 669.0, 951.0) -> (0.0, 0.0, 669.0, 951.0) before=true after=false
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotation]' failed (64.139 seconds).
+** TEST EXECUTE FAILED **
+
+Upstream Duo dark
+ROTATION Done 3->1 screen (668.6666666666666, 950.6666666666666) -> (950.6666666666666, 668.6666666666666) before=true after=false
+ROTATION Starred 4->1 screen (668.6666666666666, 950.6666666666666) -> (950.6666666666666, 668.6666666666666) before=true after=false
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotationDark]' failed (140.867 seconds).
+** TEST EXECUTE FAILED **
+
+Upstream mini
+ROTATION Starred 1->3 screen (756.0, 1158.0) -> (1158.0, 756.0) before=true after=false
+ROTATION Done 3->1 screen (1158.0, 756.0) -> (756.0, 1158.0) before=true after=false
+ROTATION Starred 4->1 screen (1158.0, 756.0) -> (756.0, 1158.0) before=true after=false
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotation]' failed (53.724 seconds).
+** TEST EXECUTE FAILED **
+
+Upstream mini dark
+ROTATION Starred 1->3 screen (756.0, 1158.0) -> (1158.0, 756.0) before=true after=false
+ROTATION Done 3->1 screen (1158.0, 756.0) -> (756.0, 1158.0) before=true after=false
+ROTATION Starred 4->1 screen (1158.0, 756.0) -> (756.0, 1158.0) before=true after=false
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotationDark]' failed (138.601 seconds).
+** TEST EXECUTE FAILED **
+
+Upstream iPad Pro 11
+ROTATION Starred 1->3 screen (834.0, 1210.0) -> (1210.0, 834.0) before=true after=false
+ROTATION Done 3->1 screen (1210.0, 834.0) -> (834.0, 1210.0) before=true after=false
+ROTATION Starred 4->1 screen (1210.0, 834.0) -> (834.0, 1210.0) before=true after=false
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotation]' failed (125.565 seconds).
+** TEST EXECUTE FAILED **
+
+Upstream iPad Air 11
+ROTATION Starred 1->3 screen (820.0, 1180.0) -> (1180.0, 820.0) before=true after=false
+ROTATION Done 3->1 screen (1180.0, 820.0) -> (820.0, 1180.0) before=true after=false
+ROTATION Starred 4->1 screen (1180.0, 820.0) -> (820.0, 1180.0) before=true after=false
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotation]' failed (125.603 seconds).
+** TEST EXECUTE FAILED **
+
+Upstream iPad Pro 13
+ROTATION Starred 1->3 frame (0.0, 0.0, 1032.0, 1376.0) -> (0.0, 0.0, 1376.0, 1032.0) before=true after=true
+ROTATION Done 3->1 frame (0.0, 0.0, 1376.0, 1032.0) -> (0.0, 0.0, 1032.0, 1376.0) before=true after=true
+ROTATION Starred 4->1 frame (0.0, 0.0, 1376.0, 1032.0) -> (0.0, 0.0, 1032.0, 1376.0) before=true after=true
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotation]' passed (44.924 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+Upstream iPhone 17e
+ROTATION Starred 1->3 screen (390.0, 844.0) -> (390.0, 844.0) before=true after=true
+ROTATION Done 3->1 screen (390.0, 844.0) -> (390.0, 844.0) before=true after=true
+ROTATION Starred 4->1 screen (390.0, 844.0) -> (390.0, 844.0) before=true after=true
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotation]' passed (51.866 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+Upstream Duo cover
+ROTATION Starred 1->3 screen (466.0, 678.0) -> (466.0, 678.0) before=true after=true
+ROTATION Done 3->1 screen (466.0, 678.0) -> (466.0, 678.0) before=true after=true
+ROTATION Starred 4->1 screen (466.0, 678.0) -> (466.0, 678.0) before=true after=true
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotation]' passed (47.136 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+Fixed Duo
+ROTATION Starred 1->3 screen (950.6666666666666, 668.6666666666666) -> (668.6666666666666, 950.6666666666666) before=true after=true
+ROTATION Done 3->1 screen (668.6666666666666, 950.6666666666666) -> (950.6666666666666, 668.6666666666666) before=true after=true
+ROTATION Starred 4->1 screen (668.6666666666666, 950.6666666666666) -> (950.6666666666666, 668.6666666666666) before=true after=true
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotation]' passed (65.664 seconds).
+ROTATION Starred 1->3 screen (950.6666666666666, 668.6666666666666) -> (668.6666666666666, 950.6666666666666) before=true after=true
+ROTATION Done 3->1 screen (668.6666666666666, 950.6666666666666) -> (950.6666666666666, 668.6666666666666) before=true after=true
+ROTATION Starred 4->1 screen (668.6666666666666, 950.6666666666666) -> (950.6666666666666, 668.6666666666666) before=true after=true
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotationDark]' passed (55.951 seconds).
+Test Case '-[NimbraUITests.SidebarRotationUITests testRoundTrip]' passed (40.056 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+Fixed mini
+ROTATION Starred 1->3 screen (756.0, 1158.0) -> (1158.0, 756.0) before=true after=true
+ROTATION Done 3->1 screen (1158.0, 756.0) -> (756.0, 1158.0) before=true after=true
+ROTATION Starred 4->1 screen (1158.0, 756.0) -> (756.0, 1158.0) before=true after=true
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotation]' passed (58.409 seconds).
+ROTATION Starred 1->3 screen (756.0, 1158.0) -> (1158.0, 756.0) before=true after=true
+ROTATION Done 3->1 screen (1158.0, 756.0) -> (756.0, 1158.0) before=true after=true
+ROTATION Starred 4->1 screen (1158.0, 756.0) -> (756.0, 1158.0) before=true after=true
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotationDark]' passed (45.491 seconds).
+Test Case '-[NimbraUITests.SidebarRotationUITests testRoundTrip]' passed (37.797 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+Fixed iPad Pro 11
+ROTATION Starred 1->3 screen (834.0, 1210.0) -> (1210.0, 834.0) before=true after=true
+ROTATION Done 3->1 screen (1210.0, 834.0) -> (834.0, 1210.0) before=true after=true
+ROTATION Starred 4->1 screen (1210.0, 834.0) -> (834.0, 1210.0) before=true after=true
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotation]' passed (57.861 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+Fixed iPad Air 11
+ROTATION Starred 1->3 screen (820.0, 1180.0) -> (1180.0, 820.0) before=true after=true
+ROTATION Done 3->1 screen (1180.0, 820.0) -> (820.0, 1180.0) before=true after=true
+ROTATION Starred 4->1 screen (1180.0, 820.0) -> (820.0, 1180.0) before=true after=true
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotation]' passed (53.489 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+Fixed iPad Pro 13
+ROTATION Starred 1->3 screen (1032.0, 1376.0) -> (1376.0, 1032.0) before=true after=true
+ROTATION Done 3->1 screen (1376.0, 1032.0) -> (1032.0, 1376.0) before=true after=true
+ROTATION Starred 4->1 screen (1376.0, 1032.0) -> (1032.0, 1376.0) before=true after=true
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotation]' passed (42.607 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+Fixed iPhone 17e
+Test Case '-[NimbraUITests.SidebarRotationUITests testCompactNavigation]' failed (31.418 seconds).
+ROTATION Starred 1->3 screen (390.0, 844.0) -> (390.0, 844.0) before=true after=true
+ROTATION Done 3->1 screen (390.0, 844.0) -> (390.0, 844.0) before=true after=true
+ROTATION Starred 4->1 screen (390.0, 844.0) -> (390.0, 844.0) before=true after=true
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotation]' passed (47.880 seconds).
+** TEST EXECUTE FAILED **
+
+Fixed Duo cover
+ROTATION Starred 1->3 screen (466.0, 678.0) -> (466.0, 678.0) before=true after=true
+ROTATION Done 3->1 screen (466.0, 678.0) -> (466.0, 678.0) before=true after=true
+ROTATION Starred 4->1 screen (466.0, 678.0) -> (466.0, 678.0) before=true after=true
+Test Case '-[NimbraUITests.SidebarRotationUITests testRotation]' passed (45.056 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+Fixed mini largest text
+ROTATION Starred 1->3 screen (756.0, 1158.0) -> (1158.0, 756.0) before=true after=true
+Test Case '-[NimbraUITests.SidebarRotationUITests testDarkStarred]' passed (19.866 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+Upstream compact navigation retry
+Test Case '-[NimbraUITests.SidebarRotationUITests testCompactNavigation]' passed (31.334 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+Fixed compact navigation retry
+Test Case '-[NimbraUITests.SidebarRotationUITests testCompactNavigation]' passed (29.978 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+Final full unit suite (Nimbra, iPhone 17e simulator):
+✔ Suite MailboxNavigationTests passed after 0.001 seconds.
+✔ Test run with 586 tests in 59 suites passed after 30.348 seconds.
+** TEST SUCCEEDED **
+
+Note: the initial compact smoke-test attempt could not access the minimized system Compose control via the button query. The same user-visible flow passed on upstream and fixed when the visible icon was tapped. The fixed iPhone 17e three-case rotation test itself passed.
+
+Physical acceptance: Jabed tested sample build 147 on his own iPhone Duo, confirmed correct behavior in both orientations and approved the pull request. The original Nimbra TestFlight app remained installed alongside the sample build.
