@@ -1,0 +1,61 @@
+Rebased source: a343516e7567f4725a98f45ddb5ec4ca584db830
+Upstream: b143397672909dc2823306ec4357edef39fc4a13
+Nimbra Core 0.1.103; iOS 27.3 simulators; built-in sample accounts and mail.
+
+unit-tests
+✔ Test run with 619 tests in 63 suites passed after 13.279 seconds.
+** TEST EXECUTE SUCCEEDED **
+
+phone
+REFRESH_INTEGRATION expected=1 actual=Optional(1) frame=(0.0, 0.0, 390.0, 844.0)
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testAllInboxes]' passed (37.884 seconds).
+REFRESH_INTEGRATION expected=1 actual=Optional(1) frame=(0.0, 0.0, 390.0, 844.0)
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testNewMailArrives]' passed (14.198 seconds).
+REFRESH_INTEGRATION expected=1 actual=Optional(1) frame=(0.0, 0.0, 390.0, 844.0)
+REFRESH_INTEGRATION expected=2 actual=Optional(2) frame=(0.0, 0.0, 390.0, 844.0)
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testRepeatedChecks]' passed (19.713 seconds).
+REFRESH_TEST empty=true screen=(0.0, 0.0, 390.0, 844.0) surface=(0.0, 0.0, 390.0, 844.0) start=195.0,180.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInbox]' passed (13.065 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+cover
+REFRESH_INTEGRATION expected=1 actual=Optional(1) frame=(0.0, 16.0, 466.0, 662.0)
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testReduceMotionRefresh]' passed (40.339 seconds).
+REFRESH_TEST empty=true screen=(0.0, 0.0, 466.0, 678.0) surface=(0.0, 16.0, 466.0, 662.0) start=233.0,196.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxDark]' passed (16.015 seconds).
+REFRESH_TEST empty=false screen=(0.0, 0.0, 466.0, 678.0) surface=(0.0, 16.0, 466.0, 662.0) start=233.0,196.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testPopulatedInbox]' passed (13.601 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+duo
+DUO_SURFACE app=(0.0, 0.0, 669.0, 951.0) surface=(0.0, 15.999999999999943, 951.0, 653.0) screenshot=(950.6666666666666, 668.6666666666666)
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testElementDragLandscapeDark]' passed (32.427 seconds).
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testPortraitArrivalRestoresListColumn]' passed (21.056 seconds).
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testPortraitCanvasRefreshFromCentreAndRight]' passed (21.493 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+ipad
+Test Case '-[NimbraUITests.RebasedIntegrationUITests testEmptySpaceRetainsSidebarAndNoRefreshSurface]' passed (36.752 seconds).
+Test Case '-[NimbraUITests.RebasedIntegrationUITests testRegularReaderAndSearch]' failed (28.704 seconds).
+Test Case '-[NimbraUITests.RebasedIntegrationUITests testScopedSpaceRefreshAndSwitch]' passed (23.807 seconds).
+REFRESH_INTEGRATION expected=1 actual=Optional(1) frame=(328.0, 0.0, 882.0, 834.0)
+Test Case '-[NimbraUITests.RefreshIntegrationUITests testAllInboxesRegularWidth]' passed (14.591 seconds).
+REFRESH_TEST empty=true screen=(0.0, 0.0, 1210.0, 834.0) surface=(328.0, 0.0, 882.0, 834.0) start=769.0,180.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInboxRotated]' passed (13.376 seconds).
+** TEST EXECUTE FAILED **
+
+reader-retry
+Test Case '-[NimbraUITests.RebasedIntegrationUITests testRegularReaderAndSearch]' passed (22.165 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+ipad-portrait
+REFRESH_TEST empty=true screen=(0.0, 0.0, 834.0, 1210.0) surface=(0.0, 0.0, 834.0, 1210.0) start=417.0,180.0 value=Optional(0)
+REFRESH_TEST after=Optional(1)
+Test Case '-[NimbraUITests.RefreshUITests testEmptyInbox]' passed (12.853 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+The first iPad reader/search UI run assumed a directly visible toolbar item. The native overflow menu contains that action. Updated the driver to open the overflow menu when necessary; the rerun passed. The other four iPad tests passed on the first run. Original physical acceptance was for sample build 1683 before rebasing.
