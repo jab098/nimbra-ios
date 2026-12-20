@@ -1,0 +1,30 @@
+units-phone
+✔ Test run with 625 tests in 64 suites passed after 13.092 seconds.
+Test Case '-[NimbraUITests.PortraitNavigationUITests testPhoneRegression]' passed (10.567 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+duo-primary
+MAILBOX mailbox-dark tabs=(201.66666666666663, 872.0, 266.00000000000006, 54.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(553.0, 82.00000000000006, 44.0, 44.0) more=(609.0, 82.00000000000006, 44.0, 44.0)
+READER reader-dark actions=(174.66666666666666, 872.0, 320.0, 54.0) back=(16.0, 82.00000000000006, 44.0, 44.0) star=(553.0, 82.00000000000006, 44.0, 44.0) more=(609.0, 82.00000000000006, 44.0, 44.0)
+MAILBOX mailbox-return-dark tabs=(201.66666666666663, 872.0, 266.00000000000006, 54.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(553.0, 82.00000000000006, 44.0, 44.0) more=(609.0, 82.00000000000006, 44.0, 44.0)
+Test Case '-[NimbraUITests.PortraitNavigationUITests testPortraitInboxAndReaderDark]' passed (42.224 seconds).
+READER portrait-before-rotation actions=(174.66666666666666, 872.0, 320.0, 54.0) back=(16.0, 82.00000000000006, 44.0, 44.0) star=(553.0, 82.00000000000006, 44.0, 44.0) more=(609.0, 82.00000000000006, 44.0, 44.0)
+READER portrait-retained actions=(174.66666666666666, 872.0, 320.0, 54.0) back=(16.0, 82.00000000000006, 44.0, 44.0) star=(553.0, 82.00000000000006, 44.0, 44.0) more=(609.0, 82.00000000000006, 44.0, 44.0)
+Test Case '-[NimbraUITests.PortraitNavigationUITests testPortraitRotationRetainsReader]' passed (53.207 seconds).
+MAILBOX named-mailbox tabs=(201.66666666666663, 872.0, 266.00000000000006, 54.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(553.0, 82.00000000000006, 44.0, 44.0) more=(609.0, 82.00000000000006, 44.0, 44.0)
+READER named-reader actions=(174.66666666666666, 872.0, 320.0, 54.0) back=(16.0, 82.00000000000006, 44.0, 44.0) star=(553.0, 82.00000000000006, 44.0, 44.0) more=(609.0, 82.00000000000006, 44.0, 44.0)
+MAILBOX named-mailbox-return tabs=(201.66666666666663, 872.0, 266.00000000000006, 54.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(553.0, 82.00000000000006, 44.0, 44.0) more=(609.0, 82.00000000000006, 44.0, 44.0)
+MAILBOX back-to-inbox-tab tabs=(201.66666666666663, 872.0, 266.00000000000006, 54.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(553.0, 82.00000000000006, 44.0, 44.0) more=(609.0, 82.00000000000006, 44.0, 44.0)
+Test Case '-[NimbraUITests.PortraitNavigationUITests testSidebarMailboxAndReaderBack]' passed (46.233 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+duo-secondary
+Test Case '-[NimbraUITests.PortraitNavigationUITests testComposeReturnsToTheSameMailboxInBothThemes]' passed (97.823 seconds).
+MAILBOX portrait-largest-text tabs=(201.66666666666663, 872.0, 266.00000000000006, 54.0) account=(16.0, 82.00000000000006, 44.0, 44.0) search=(553.0, 82.00000000000006, 44.0, 44.0) more=(609.0, 82.00000000000006, 44.0, 44.0)
+Test Case '-[NimbraUITests.PortraitNavigationUITests testPortraitLargestText]' passed (8.144 seconds).
+Test Case '-[NimbraUITests.PortraitNavigationUITests testSpacesAndRootSearchFromPortraitSidebar]' passed (24.740 seconds).
+** TEST EXECUTE SUCCEEDED **
+
+ipad
+Test Case '-[NimbraUITests.PortraitNavigationUITests testIPadSplitRegression]' passed (22.159 seconds).
+** TEST EXECUTE SUCCEEDED **
