@@ -1,0 +1,52 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "E87C384B-BE98-421F-8B9B-5AA5BF7621EB",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24C64",
+        "osVersion" : "27.3",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 0,
+      "passedTests" : 674,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Nimbra · Built with macOS 27.0.1",
+  "expectedFailures" : 0,
+  "failedTests" : 0,
+  "finishTime" : 1797772478.908,
+  "passedTests" : 619,
+  "result" : "Passed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797772456.589,
+  "statistics" : [
+    {
+      "subtitle" : "71 test runs",
+      "title" : "16 tests ran with dynamic parameters"
+    }
+  ],
+  "testFailures" : [
+
+  ],
+  "title" : "Test - Nimbra",
+  "topInsights" : [
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "50% of duration",
+      "text" : "3 longest test runs with outlier durations exceeding 0.51s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 619
+}
