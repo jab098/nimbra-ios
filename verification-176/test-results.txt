@@ -1,0 +1,49 @@
+Nimbra iOS fullscreen removal, issue #176
+Upstream b143397672909dc2823306ec4357edef39fc4a13
+Fix 67c0059536cdf7c3415e24d2b1fe1150d32cdff0
+Native iOS/iPadOS 27.3 (24C64), bundled sample mail
+
+green-17e: 1 passed, 0 failed
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testCompactDone]' passed (38.112 seconds).
+green-pro-max: 1 passed, 0 failed
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testCompactDone]' passed (39.255 seconds).
+green-duo-cover: 1 passed, 0 failed
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testCompactDone]' passed (39.206 seconds).
+green-duo-landscape: 3 passed, 0 failed
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testDuoLandscapeDone]' passed (24.647 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testDuoLandscapeLight]' passed (22.785 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testDuoLandscapeUndo]' passed (27.129 seconds).
+green-duo-portrait: 6 passed, 0 failed
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testDuoPortrait]' passed (22.349 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testDuoPortraitLight]' passed (22.010 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testDuoPortraitListVisible]' passed (17.046 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testDuoPortraitSnooze]' passed (24.963 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testDuoPortraitTrash]' passed (21.477 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testDuoPortraitUndo]' passed (28.537 seconds).
+green-duo-largest: 1 passed, 0 failed
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testDuoLandscapeDone]' passed (23.677 seconds).
+green-ipad-recovery: 4 passed, 0 failed
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testIPadPortrait]' passed (24.266 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testIPadPortraitUndo]' passed (28.818 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testRegularDone]' passed (23.791 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testRegularUndo]' passed (29.049 seconds).
+green-ipad-scopes: 8 passed, 0 failed
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testAllInboxes]' passed (32.530 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testIPadLight]' passed (23.247 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testRegularListVisible]' passed (20.851 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testRegularSnooze]' passed (27.200 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testRegularTrash]' passed (29.520 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testStarredTrash]' passed (15.584 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testUnreadFilterAutoRead]' passed (6.096 seconds).
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testWholeAccountInbox]' passed (29.862 seconds).
+green-ipad-motion: 1 passed, 0 failed
+  Test Case '-[IndependentUITests.FullscreenRecoveryUITests testIPadReduceMotion]' passed (59.570 seconds).
+release-duo: 2 passed, 0 failed
+  Test Case '-[OptimizedUITests.OptimizedRecoveryUITests testOptimizedLandscape]' passed (17.610 seconds).
+  Test Case '-[OptimizedUITests.OptimizedRecoveryUITests testOptimizedPortrait]' passed (12.729 seconds).
+
+Final UI tests: 28 passed, 0 failed.
+Production Swift Testing: 619 tests in 63 suites passed.
+Baseline: two focused assertions failed on upstream as expected.
+A first green portrait Undo test missed the four-second toast window during a four-simulator run. The faster dedicated test subsequently passed.
+Current code matches the production, Debug UI and Release simulator builds. The final commit adds one documentation line to the tested code.
