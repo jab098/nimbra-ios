@@ -7,8 +7,7 @@ import SwiftUI
 /// in order (06 · Mailboxes · Edit accounts).
 struct MailboxesView: View {
     @Environment(AppModel.self) private var app
-    @Binding private var mailbox: ListingKey?
-    @State private var path: NavigationPath
+    @Binding var path: [MailboxNavigation.MailboxPage]
     /// The Mailboxes tab tapped while open: back to this list, or up to its top.
     @Environment(\.tabReselections) private var reselections
     @State private var scroll = ScrollPosition(edge: .top)
@@ -28,13 +27,6 @@ struct MailboxesView: View {
     /// (Settings opens it in the app).
     @State private var showsBlocked = UserDefaults.standard.string(forKey: "Present") == "blocked-senders"
     #endif
-
-    init(mailbox: Binding<ListingKey?> = .constant(nil)) {
-        _mailbox = mailbox
-        var path = NavigationPath()
-        if let key = mailbox.wrappedValue { path.append(key) }
-        _path = State(initialValue: path)
-    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -98,11 +90,11 @@ struct MailboxesView: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
-            .navigationDestination(for: ListingKey.self) { key in
-                MailboxListView(key: key)
-            }
-            .navigationDestination(for: MailThread.ID.self) { id in
-                ThreadView(id: id)
+            .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
+                switch page {
+                case .mailbox(let key): MailboxListView(key: key, usesMailboxPath: true)
+                case .thread(let id): ThreadView(id: id)
+                }
             }
             .task(id: app.accountID) {
                 guard let id = app.accountID else { return }
@@ -138,9 +130,6 @@ struct MailboxesView: View {
                 }
             }
             #endif
-        }
-        .onChange(of: path.isEmpty) { _, isEmpty in
-            if isEmpty { mailbox = nil }
         }
         // The bar's items as the Inbox draws its own, over the stack at the very same places
         // (the account, the title, the button on the right), so nothing moves between the
@@ -209,8 +198,7 @@ struct MailboxesView: View {
         if let opensMailbox {
             opensMailbox(key)
         } else {
-            mailbox = key
-            path.append(key)
+            path.append(.mailbox(key))
         }
     }
 
@@ -425,7 +413,8 @@ struct MailboxesView: View {
 }
 
 #Preview {
-    MailboxesView().environment(AppModel.sample())
+    @Previewable @State var path: [MailboxNavigation.MailboxPage] = []
+    MailboxesView(path: $path).environment(AppModel.sample())
 }
 
 extension EnvironmentValues {

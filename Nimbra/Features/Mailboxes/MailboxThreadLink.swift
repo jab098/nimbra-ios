@@ -20,6 +20,7 @@ struct MailboxThreadLink: View {
     @Binding var snoozing: MailThread.ID?
     /// The list the row is in, where it is picked while selecting.
     var listKey: ListingKey?
+    var usesMailboxPath = false
     @Environment(AppModel.self) private var app
     /// Not private: a private stored property would make the memberwise init private on
     /// older Swift compilers (Xcode 26), which callers need.
@@ -34,6 +35,8 @@ struct MailboxThreadLink: View {
             } else if mailbox == .drafts {
                 // A draft opens in the composer (Compose's `openDraft`).
                 Button { Task { await app.openDraft(thread: thread.id) } } label: { row }
+            } else if usesMailboxPath {
+                NavigationLink(value: MailboxNavigation.MailboxPage.thread(thread.id)) { row }
             } else {
                 ThreadLink(id: thread.id) { row }
             }

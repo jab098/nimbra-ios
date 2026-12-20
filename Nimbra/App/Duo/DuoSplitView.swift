@@ -10,14 +10,12 @@ import SwiftUI
 ///
 /// The Sidebar button over the thread hides the list (and the tab bar with it) for the
 /// thread alone, its text in a 560 pt column centred on the screen. On Mailboxes, the
-/// thread's side lists the account's inbox; choosing a thread there goes back to Inbox.
+/// thread's side lists the chosen mailbox.
 struct DuoSplitView: View {
     @Environment(AppModel.self) private var app
     /// The window's size, safe areas included.
     @State private var window: CGSize?
     @Binding var navigation: MailboxNavigation
-    /// The thread open beside the list.
-    @State private var selection: MailThread.ID? = DuoSplitView.openedAtLaunch
     /// The list is on screen; the Sidebar button hides it.
     @State private var showsList = DemoLaunch.string("DuoList") != "hidden"
 
@@ -35,12 +33,12 @@ struct DuoSplitView: View {
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
             guard let notified else { return }
             navigation.tab = .inbox
-            selection = notified.id
+            navigation.inboxThread = notified.id
             app.notifiedThread = nil
         }
         // Done, trashed or snoozed: the thread has left the inbox, and its side empties.
-        .onChange(of: selection.flatMap { app.thread($0) } == nil) { _, isGone in
-            if isGone { selection = nil }
+        .onChange(of: navigation.inboxThread.flatMap { app.thread($0) } == nil) { _, isGone in
+            if isGone { navigation.inboxThread = nil }
         }
     }
 
@@ -143,11 +141,11 @@ struct DuoSplitView: View {
         case .inbox:
             // Only the title over the sky once the whole Inbox is empty (07 · Inbox zero ·
             // Open); an empty category keeps its chips, to go back to the others.
-            DuoInboxColumn(selection: $selection, showsChips: true, sky: sky.at(.zero))
+            DuoInboxColumn(selection: $navigation.inboxThread, showsChips: true, sky: sky.at(.zero))
                 .environment(\.inboxZeroIsBare, true)
         case .mailboxes:
             // A mailbox opens beside them, not over them.
-            MailboxesView()
+            MailboxesView(path: .constant([]))
                 .environment(\.opensMailbox) { key in navigation.mailbox = key }
         }
     }
@@ -168,7 +166,10 @@ struct DuoSplitView: View {
             // Its threads open in this column, over its list.
             // All inboxes, picked in Mailboxes (this run or the last), until another is chosen.
             if let mailbox = navigation.mailbox ?? (app.showsEveryAccount ? .allInboxes : nil) {
-                NavigationStack {
+                NavigationStack(path: Binding(get: { navigation.mailboxThreadPath }, set: { path in
+                    if navigation.mailbox == nil, !path.isEmpty { navigation.mailbox = mailbox }
+                    navigation.mailboxThreadPath = path
+                })) {
                     MailboxListView(key: mailbox)
                         .navigationDestination(for: MailThread.ID.self) { id in
                             ThreadView(id: id)
@@ -176,12 +177,18 @@ struct DuoSplitView: View {
                 }
                 .id(mailbox)
             } else {
-                DuoInboxColumn(selection: nil, showsChips: true, sky: Color.bgList.ignoresSafeArea())
+                DuoInboxColumn(selection: Binding(get: { nil }, set: { id in
+                    // Opening from the account's default Inbox beside Mailboxes makes that
+                    // mailbox and thread available to the other layouts, too.
+                    guard let id, let key = app.inboxKey else { return }
+                    navigation.mailbox = key
+                    navigation.mailboxThreadPath = [id]
+                }), showsChips: true, sky: Color.bgList.ignoresSafeArea())
                     // The account is chosen on Mailboxes beside it (06 · Mailboxes · Open).
                     .environment(\.inboxHeaderHidesAccount, true)
             }
         case .inbox:
-            if let selection {
+            if let selection = navigation.inboxThread {
                 NavigationStack {
                     ThreadView(id: selection)
                         .toolbar {
@@ -246,19 +253,17 @@ private struct DuoSky {
 /// the selected one highlighted (Figma: iOS/Thread Row · Selected). Without a selection
 /// (the side of Mailboxes), a thread opens over the list, as on the iPhone.
 private struct DuoInboxColumn<Sky: View>: View {
-    let selection: Binding<MailThread.ID?>?
+    @Binding var selection: MailThread.ID?
     /// The Split Inbox's chips (none at Inbox zero, 07 · Inbox zero · Open).
     let showsChips: Bool
     /// Behind the list (Inbox zero's sky on the Inbox tab).
     let sky: Sky
-    /// The threads opened over the list, without a selection.
-    @State private var opened: [MailThread.ID] = []
     /// The header row over the stack, as on the iPhone.
     @State private var header = InboxHeader(reservesSpace: true)
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        NavigationStack(path: $opened) {
+        NavigationStack {
             InboxList(showsChips: showsChips, showsInboxZero: false)
                 // The whole column, also when the list has nothing to show.
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -267,9 +272,8 @@ private struct DuoInboxColumn<Sky: View>: View {
                 .toolbarTitleDisplayMode(.inline)
                 .inboxHeader(.list)
         }
-        .environment(\.selectedThread, selection.map { .some($0.wrappedValue) } ?? nil)
-        // With a thread beside it, rows pick it there; otherwise they open it over the list.
-        .environment(\.selectThread, selection.map { selection in { selection.wrappedValue = $0 } })
+        .environment(\.selectedThread, .some(selection))
+        .environment(\.selectThread) { selection = $0 }
         .environment(header)
         .overlay(alignment: .top) {
             headerRow
@@ -281,14 +285,12 @@ private struct DuoInboxColumn<Sky: View>: View {
     @ViewBuilder
     private var headerRow: some View {
         // MARK: Selection: Cancel, how many, Select all, as on the iPhone.
-        if app.isSelecting(in: app.inboxKey), opened.isEmpty {
+        if app.isSelecting(in: app.inboxKey) {
             SelectionHeaderRow()
                 .accessibilitySortPriority(1)
                 .transition(.opacity)
         } else {
-            InboxHeaderRow(header: header) {
-                if !opened.isEmpty { opened.removeLast() }
-            } listLeading: {
+            InboxHeaderRow(header: header) {} listLeading: {
                 InboxToolbar.Account()
             } listTitle: {
                 InboxToolbar.Title(wrapsAtAccessibilitySizes: true)
@@ -355,13 +357,5 @@ private struct ToastInset: ViewModifier {
                 }
             }
             .animation(.smooth(duration: 0.25), value: app.toast)
-    }
-}
-
-extension DuoSplitView {
-    /// Debug builds open a sample thread beside the list at launch, for screenshots:
-    /// `-Open launch` (`-DuoList hidden` for the thread alone).
-    private static var openedAtLaunch: MailThread.ID? {
-        DemoLaunch.string("Open").map { MailThread.ID(account: SampleData.work.id, thread: $0) }
     }
 }

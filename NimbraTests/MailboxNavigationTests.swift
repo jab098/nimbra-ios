@@ -39,4 +39,68 @@ struct MailboxNavigationTests {
         navigation.mailbox = nil
         #expect(navigation.list == .inbox)
     }
+
+    @Test func inboxReaderFollowsTheSameThreadBetweenStackAndSplitLayout() {
+        let first = MailThread.ID(account: "g1", thread: "first")
+        let second = MailThread.ID(account: "g1", thread: "second")
+        var navigation = MailboxNavigation()
+
+        navigation.inboxPath = [second]
+        #expect(navigation.readerThread == second)
+        navigation.readerThread = first
+        #expect(navigation.inboxPath == [first])
+        navigation.inboxPath.removeAll()
+        #expect(navigation.readerThread == nil)
+    }
+
+    @Test func mailboxReaderKeepsBothTheMailboxAndTheOpenThread() {
+        let key = ListingKey(account: "g1", mailbox: .starred)
+        let first = MailThread.ID(account: "g1", thread: "first")
+        let second = MailThread.ID(account: "g1", thread: "second")
+        var navigation = MailboxNavigation(tab: .mailboxes, mailbox: key)
+
+        navigation.mailboxPath.append(.thread(second))
+        #expect(navigation.readerThread == second)
+        #expect(navigation.list == .listing(key))
+        navigation.readerThread = first
+        #expect(navigation.mailboxPath == [.mailbox(key), .thread(first)])
+        #expect(navigation.mailboxThreadPath == [first])
+        navigation.mailboxThreadPath.removeAll()
+        #expect(navigation.mailboxPath == [.mailbox(key)])
+        #expect(navigation.readerThread == nil)
+    }
+
+    @Test func switchingTabsPreservesTheirOwnReadersButChoosingANewMailboxClearsItsReader() {
+        let inboxThread = MailThread.ID(account: "g1", thread: "same-id")
+        let mailboxThread = MailThread.ID(account: "i1", thread: "same-id")
+        let key = ListingKey(account: "i1", mailbox: .starred)
+        let another = ListingKey(account: "i1", mailbox: .done)
+        var navigation = MailboxNavigation(mailbox: key)
+        navigation.inboxPath = [inboxThread]
+        navigation.mailboxThreadPath = [mailboxThread]
+
+        navigation.tab = .mailboxes
+        #expect(navigation.readerThread == mailboxThread)
+        navigation.tab = .inbox
+        #expect(navigation.readerThread == inboxThread)
+        navigation.list = .listing(another)
+        #expect(navigation.mailbox == another)
+        #expect(navigation.readerThread == nil)
+        navigation.readerThread = mailboxThread
+        navigation.list = .inbox
+        #expect(navigation.readerThread == nil)
+        #expect(navigation.mailbox == nil)
+    }
+
+    @Test func unopenedMailboxesTabDoesNotBorrowTheHiddenInboxReader() {
+        let thread = MailThread.ID(account: "g1", thread: "first")
+        var navigation = MailboxNavigation(tab: .mailboxes, inboxThread: thread)
+        #expect(navigation.list == .inbox)
+        #expect(navigation.readerThread == nil)
+        navigation.readerThread = nil
+        #expect(navigation.inboxThread == thread)
+        navigation.readerThread = thread
+        #expect(navigation.tab == .inbox)
+        #expect(navigation.readerThread == thread)
+    }
 }

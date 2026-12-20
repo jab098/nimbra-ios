@@ -105,9 +105,13 @@ enum TabBarSlide {
             .compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows)
         for window in windows where window.isKeyWindow {
-            if let found = find(in: window.rootViewController) { return found }
+            if let found = tabBarController(in: window) { return found }
         }
         return nil
+    }
+
+    static func tabBarController(in window: UIWindow) -> UITabBarController? {
+        find(in: window.rootViewController)
     }
 
     private static func find(in controller: UIViewController?) -> UITabBarController? {

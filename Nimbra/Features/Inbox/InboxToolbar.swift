@@ -9,6 +9,7 @@ enum InboxToolbar {
     /// account and Settings.
     struct Account: View {
         @Environment(AppModel.self) private var app
+        var didSelect: () -> Void = {}
 
         var body: some View {
             @Bindable var app = app
@@ -47,9 +48,11 @@ enum InboxToolbar {
                 switch picked {
                 case .all:
                     app.inboxMergesAccounts = true
+                    didSelect()
                 case .account(let id):
                     app.inboxMergesAccounts = false
                     app.shownAccountID = id
+                    didSelect()
                 case nil:
                     break
                 }

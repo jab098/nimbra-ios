@@ -6,6 +6,9 @@ import SwiftUI
 struct MainTabView: View {
     @Environment(AppModel.self) private var app
     @Binding var navigation: MailboxNavigation
+    /// On the unfolded Duo in portrait, Mailboxes opens as a floating sidebar.
+    var usesFloatingSidebar = false
+    @State private var showsSidebar = false
     /// The width inside the safe area: narrower than an iPhone in an iPhone Duo's Split View.
     @State private var width: CGFloat?
     /// The whole window's, safe areas included: wider than any iPhone on the Duo's cover.
@@ -21,9 +24,18 @@ struct MainTabView: View {
         } set: { chosen in
             switch chosen {
             case .tab(let tab):
+                if usesFloatingSidebar, tab == .mailboxes {
+                    withAnimation(.smooth) { showsSidebar = true }
+                    return
+                }
                 // The open tab tapped again: back to its first page, or up to the top.
                 if navigation.tab == tab { reselections[tab, default: 0] += 1 }
-                navigation.tab = tab
+                if usesFloatingSidebar {
+                    app.showsEveryAccount = false
+                    navigation.list = .inbox
+                } else {
+                    navigation.tab = tab
+                }
             case .compose:
                 Task { await app.compose() }
             }
@@ -32,7 +44,9 @@ struct MainTabView: View {
                 Tab(value: TabChoice.tab(tab)) {
                     content(tab)
                 } label: {
-                    Label { Text(tab.title) } icon: { Image(tab.icon.rawValue) }
+                    Label {
+                        Text(tab.title)
+                    } icon: { Image(tab.icon.rawValue) }
                 }
             }
             Tab(value: TabChoice.compose, role: .search) {
@@ -43,20 +57,70 @@ struct MainTabView: View {
         }
         // The bar shrinks while a list scrolls down, as Apple's own apps' do.
         .tabBarMinimizeBehavior(.onScrollDown)
+        .background {
+            if usesFloatingSidebar {
+                ComposeTabAction { Task { await app.compose() } }
+                    .allowsHitTesting(false)
+            }
+        }
+        .accessibilityHidden(showsSidebar)
+        .overlay {
+            if showsSidebar {
+                FloatingSidebar(list: sidebarList) {
+                    withAnimation(.smooth) { showsSidebar = false }
+                }
+            }
+        }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onWindowSizeChange { windowWidth = $0.width }
+        .onAppear {
+            if usesFloatingSidebar, navigation.tab == .mailboxes, navigation.mailbox == nil {
+                navigation.tab = .inbox
+            }
+        }
         // A tapped notification's thread opens in the Inbox (`InboxView` pushes it), also
         // when the tap started the app and the tabs are only now on screen.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
-            if notified != nil { navigation.tab = .inbox }
+            if notified != nil {
+                navigation.tab = .inbox
+                showsSidebar = false
+            }
+        }
+    }
+
+    /// Picking any sidebar row (including the current one) dismisses the floating panel.
+    private var sidebarList: Binding<ListChoice> {
+        Binding {
+            navigation.list
+        } set: { list in
+            app.endSelecting()
+            if list == .inbox { app.inboxMergesAccounts = false }
+            withAnimation(.smooth) {
+                navigation.list = list
+                navigation.readerThread = nil
+                showsSidebar = false
+            }
         }
     }
 
     private func content(_ tab: AppTab) -> some View {
         Group {
             switch tab {
-            case .inbox: InboxView()
-            case .mailboxes: MailboxesView(mailbox: $navigation.mailbox)
+            case .inbox: InboxView(path: $navigation.inboxPath, reservesHeaderSpace: usesFloatingSidebar)
+            case .mailboxes:
+                if usesFloatingSidebar {
+                    if let key = navigation.mailbox {
+                        MailboxListView(
+                            key: key, portraitPath: $navigation.mailboxThreadPath,
+                            onPortraitAccountSelected: { navigation.list = .inbox }
+                        )
+                        .id(key)
+                    } else {
+                        Color.bgList.ignoresSafeArea()
+                    }
+                } else {
+                    MailboxesView(path: $navigation.mailboxPath)
+                }
             }
         }
         // MARK: Sending
@@ -89,9 +153,12 @@ struct MainTabView: View {
         // The iPhone Duo's cover (wider than any iPhone): a bare Inbox zero.
         .environment(\.inboxZeroIsBare, (windowWidth ?? 0) > Self.widestPhone)
         .environment(\.threadActionsAreCompact, isNarrow)
+        .environment(\.threadActionsMatchTabBarHeight, usesFloatingSidebar)
         .environment(\.tabReselections, reselections[tab] ?? 0)
         // The iPhone's Inbox is every account's.
-        .onAppear { app.inboxMergesAccounts = true }
+        .onAppear {
+            if !usesFloatingSidebar { app.inboxMergesAccounts = true }
+        }
     }
 
     /// As wide as an iPhone (or not measured yet).
