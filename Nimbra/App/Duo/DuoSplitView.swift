@@ -16,6 +16,8 @@ struct DuoSplitView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The window's size, safe areas included.
     @State private var window: CGSize?
+    @State private var windowToastAlignment = ToastAlignment()
+    @State private var toastTop: CGFloat?
     @Binding var navigation: MailboxNavigation
     @State private var pulled: CGFloat = 0
     /// The list is on screen; the Sidebar button hides it.
@@ -31,6 +33,9 @@ struct DuoSplitView: View {
         }
         .background(Color.bgList.ignoresSafeArea())
         .onWindowSizeChange { window = $0 }
+        .onGeometryChange(for: ToastAlignment.self) { proxy in
+            .window(leadingInset: proxy.safeAreaInsets.leading, trailingInset: proxy.safeAreaInsets.trailing)
+        } action: { windowToastAlignment = $0 }
         // A tapped notification's thread opens beside the Inbox.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
             guard let notified else { return }
@@ -60,11 +65,26 @@ struct DuoSplitView: View {
             switch posture {
             case .landscape:
                 HStack(spacing: 0) {
-                    tabs { column($0, sky: sky) }
+                    tabs(showsToast: false) { column($0, sky: sky) }
                         .frame(width: listWidth)
                     divider
                     detail(window: window, sky: sky, origin: CGPoint(x: listWidth + 1, y: 0))
                 }
+                .overlay(alignment: .bottom) {
+                    if let toast = app.toast {
+                        // Inbox zero spans the tabs as well as the reader. Keep the
+                        // centred toast above the system's 62 pt floating tab bar.
+                        ToastView(toast: toast, bottomGap: ToastView.gapAboveBar + (isInboxZero ? 62 : 0)) { action in
+                            Task { await app.run(action) }
+                        }
+                        .environment(\.toastAlignment, isInboxZero ? windowToastAlignment : ToastAlignment(shift: listWidth + 1))
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
+                        .id(toast.id)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .environment(\.inboxZeroToastTop, app.toast == nil ? nil : toastTop)
+                .animation(.smooth(duration: 0.25), value: app.toast)
             case .portrait:
                 tabs { tab in
                     // At Inbox zero the sky fills both columns. Let the list be pulled
@@ -86,6 +106,7 @@ struct DuoSplitView: View {
                     }
                     .background { sky.at(.zero) }
                 }
+                .environment(\.toastAlignment, windowToastAlignment)
             }
         }
     }
@@ -110,7 +131,7 @@ struct DuoSplitView: View {
 
     /// Inbox and Mailboxes in the system's Liquid Glass tab bar, and Compose beside it, as
     /// on the iPhone (`MainTabView`), around what `content` shows for a tab.
-    private func tabs<Content: View>(@ViewBuilder content: @escaping (AppTab) -> Content) -> some View {
+    private func tabs<Content: View>(showsToast: Bool = true, @ViewBuilder content: @escaping (AppTab) -> Content) -> some View {
         TabView(selection: Binding {
             DuoTabChoice.tab(navigation.tab)
         } set: { chosen in
@@ -127,7 +148,7 @@ struct DuoSplitView: View {
             ForEach(AppTab.allCases) { tab in
                 Tab(value: DuoTabChoice.tab(tab)) {
                     content(tab)
-                        .toasts()
+                        .modifier(ToastInset(showsToast: showsToast))
                 } label: {
                     Label { Text(tab.title) } icon: { Image(tab.icon.rawValue) }
                 }
@@ -349,15 +370,11 @@ private struct ReadingColumn: ViewModifier {
     }
 }
 
-extension View {
-    /// Notices (sending, undo) just above the tab bar, as on the iPhone.
-    fileprivate func toasts() -> some View {
-        modifier(ToastInset())
-    }
-}
-
 private struct ToastInset: ViewModifier {
+    let showsToast: Bool
     @Environment(AppModel.self) private var app
+    @State private var toastTop: CGFloat?
+    @Environment(\.inboxZeroToastTop) private var inheritedToastTop
 
     func body(content: Content) -> some View {
         content
@@ -365,15 +382,17 @@ private struct ToastInset: ViewModifier {
                 VStack(spacing: 0) {
                     // MARK: First sync: where the toast sits, while none is up.
                     if app.toast == nil { FirstSyncNotice(key: app.inboxKey) }
-                    if let toast = app.toast {
+                    if showsToast, let toast = app.toast {
                         ToastView(toast: toast) { action in
                             Task { await app.run(action) }
                         }
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
                         .id(toast.id)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
             }
+            .environment(\.inboxZeroToastTop, showsToast ? (app.toast == nil ? nil : toastTop) : inheritedToastTop)
             .animation(.smooth(duration: 0.25), value: app.toast)
     }
 }

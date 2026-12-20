@@ -29,6 +29,7 @@ struct RegularSplitView: View {
     @State private var wantsThreadFullScreen = RegularSplitView.fullScreenAtLaunch
     /// The width the columns share, once measured.
     @State private var widths: RegularColumnWidths?
+    @State private var toastTop: CGFloat?
 
     private var list: ListChoice { navigation.list }
 
@@ -54,7 +55,8 @@ struct RegularSplitView: View {
             let insets = proxy.safeAreaInsets
             return RegularColumnWidths(
                 available: proxy.size.width,
-                isLandscape: proxy.size.width + insets.leading + insets.trailing > proxy.size.height + insets.top + insets.bottom
+                isLandscape: proxy.size.width + insets.leading + insets.trailing > proxy.size.height + insets.top + insets.bottom,
+                leadingInset: insets.leading, trailingInset: insets.trailing
             )
         } action: { measured in
             // Opens with the sidebar where it docks, without it elsewhere; turning the iPad
@@ -100,10 +102,14 @@ struct RegularSplitView: View {
             VStack(spacing: 0) {
                 // MARK: First sync: where the toast sits, while none is up.
                 if let toast = app.toast {
-                    ToastView(toast: toast) { action in
+                    ToastView(toast: toast, maxWidth: 480) { action in
                         Task { await app.run(action) }
                     }
-                    .frame(maxWidth: 480)
+                    .environment(\.toastAlignment, widths?.toastAlignment(
+                        sidebarDocked: isSidebarDocked, inboxZero: app.isInboxZero(list) && !isThreadFullScreen,
+                        fullScreen: isThreadFullScreen
+                    ) ?? ToastAlignment())
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
                     .id(toast.id)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else {
@@ -114,6 +120,7 @@ struct RegularSplitView: View {
             // A Duo reader also has its actions at the bottom of this window.
             .padding(.bottom, 12 + (hasReaderFooter ? ThreadColumn.footerHeight : 0))
         }
+        .environment(\.inboxZeroToastTop, app.toast == nil ? nil : toastTop)
         .animation(.smooth(duration: 0.25), value: app.toast)
         // MARK: Keyboard
         // ↓ ↑, ⌦ ⌘⌫ and Esc beside the menu's keys, outside the columns' stacks.

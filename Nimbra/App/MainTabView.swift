@@ -13,6 +13,8 @@ struct MainTabView: View {
     @State private var width: CGFloat?
     /// The whole window's, safe areas included: wider than any iPhone on the Duo's cover.
     @State private var windowWidth: CGFloat?
+    @State private var toastAlignment = ToastAlignment()
+    @State private var toastTop: CGFloat?
     /// An open thread with its action bar where the tab bar was shows the toast over it.
     @State private var toastHost = ThreadToastHost()
     /// How many times each tab was tapped while open (`tabReselections`).
@@ -78,6 +80,9 @@ struct MainTabView: View {
                 navigation.tab = .inbox
             }
         }
+        .onGeometryChange(for: ToastAlignment.self) { proxy in
+            .window(leadingInset: proxy.safeAreaInsets.leading, trailingInset: proxy.safeAreaInsets.trailing)
+        } action: { toastAlignment = $0 }
         // A tapped notification's thread opens in the Inbox (`InboxView` pushes it), also
         // when the tap started the app and the tabs are only now on screen.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
@@ -138,6 +143,7 @@ struct MainTabView: View {
                     ToastView(toast: toast) { action in
                         Task { await app.run(action) }
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
                     .id(toast.id)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
@@ -145,6 +151,8 @@ struct MainTabView: View {
         }
         .animation(.smooth(duration: 0.25), value: app.toast)
         .environment(\.threadToastHost, toastHost)
+        .environment(\.toastAlignment, toastAlignment)
+        .environment(\.inboxZeroToastTop, app.toast == nil || toastHost.isShown ? nil : toastTop)
         // Duo/Tab Bar · Compact: the icons alone, on a 309 pt Split View half.
         .tabBarIconsOnly(isIconOnly)
         // Narrower than any iPhone: the Inbox's row and the thread's actions take less room.
