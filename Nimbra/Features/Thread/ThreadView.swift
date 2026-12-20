@@ -10,6 +10,7 @@ struct ThreadView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The tabs' toast, shown here over the action bar.
     @Environment(\.threadToastHost) private var toastHost
     /// The iPhone's, or a column beside the list (iPad, Duo).
@@ -27,7 +28,9 @@ struct ThreadView: View {
     /// A long conversation's hidden middle was shown (`Folding.hidden`).
     @State private var revealedMiddle = false
     /// A tapped web link, waiting for the person to open it.
-    @State private var link: URL?
+    @State private var link: LinkConfirmation?
+    @State private var fullLink: LinkConfirmation?
+    @State private var readerHeight: CGFloat = .infinity
     /// A list's unsubscribe page, waiting for the person to open it.
     @State private var unsubscribePage: URL?
     @State private var previewURL: URL?
@@ -151,6 +154,7 @@ struct ThreadView: View {
             })
             .coordinateSpace(.named(Self.content))
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { readerHeight = $0 }
         // Scrolled past the subject's last line: it is under the top bar.
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > subjectBottom
@@ -198,12 +202,18 @@ struct ThreadView: View {
                 Task { await app.snooze(id, until: date, onlyIfNoReply: onlyIfNoReply) }
             }
         }
-        .confirmationDialog(Text(verbatim: link?.shownHost ?? ""), isPresented: isPresent($link), titleVisibility: .visible, presenting: link) { url in
-            Button("Open Link") { openURL(url) }
-            Button("Copy Link") { UIPasteboard.general.url = url }
+        .confirmationDialog(Text(verbatim: link?.title ?? ""), isPresented: isPresent($link), titleVisibility: .visible, presenting: link) { confirmation in
+            Button("Open Link") { openURL(confirmation.url) }
+            Button("Copy Link") { UIPasteboard.general.url = confirmation.url }
+            if confirmation.isShortened {
+                Button("Full Link") { fullLink = confirmation }
+            }
             Button("Cancel", role: .cancel) {}
-        } message: { url in
-            Text(verbatim: url.absoluteString)
+        } message: { confirmation in
+            Text(verbatim: confirmation.preview)
+        }
+        .sheet(item: $fullLink) { confirmation in
+            FullLinkSheet(url: confirmation.url) { openURL(confirmation.url) }
         }
         .confirmationDialog("Unsubscribe", isPresented: isPresent($unsubscribePage), titleVisibility: .visible, presenting: unsubscribePage) { url in
             Button("Open \(url.shownHost)") { openURL(url) }
@@ -483,7 +493,14 @@ struct ThreadView: View {
         if url.scheme?.lowercased() == "mailto" {
             _ = app.openMailto(url)
         } else {
-            link = url
+            let confirmation = LinkConfirmation(
+                url: url, accessibility: dynamicTypeSize.isAccessibilitySize, availableHeight: readerHeight
+            )
+            if confirmation.opensFullLinkDirectly {
+                fullLink = confirmation
+            } else {
+                link = confirmation
+            }
         }
     }
 
