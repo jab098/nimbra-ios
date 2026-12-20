@@ -45,7 +45,7 @@ struct MainTabView: View {
                     content(tab)
                 } label: {
                     Label {
-                        if usesFloatingSidebar, tab == .mailboxes { Text("Sidebar") } else { Text(tab.title) }
+                        Text(tab.title)
                     } icon: { Image(tab.icon.rawValue) }
                 }
             }
