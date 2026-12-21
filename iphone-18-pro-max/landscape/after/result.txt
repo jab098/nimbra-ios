@@ -1,0 +1,12 @@
+BADGE initial label=Badge Fixed value=Optional(6 new items)
+BADGE reader 1 — ["Badge sample 1"]
+BADGE reader 2 — ["Badge sample 2"]
+BADGE reader 3 — ["Badge sample 3"]
+BADGE reader 4 — ["Badge sample 4"]
+BADGE reader 5 — ["Badge sample 5"]
+BADGE reader 6 — ["Badge sample 6"]
+BADGE after all Done: label=Badge Fixed value=Optional() expected=0
+	 Executed 1 test, with 0 failures (0 unexpected) in 27.569 (27.572) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 27.569 (27.572) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 27.569 (27.574) seconds
+** TEST EXECUTE SUCCEEDED **

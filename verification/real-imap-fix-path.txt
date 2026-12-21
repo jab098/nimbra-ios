@@ -1,0 +1,12 @@
+running 1 test
+TRACE IMAP Sample 6 -> Ok(Done); badge=6
+TRACE IMAP Sample 5 -> Ok(Done); badge=6
+TRACE IMAP Sample 4 -> Ok(Done); badge=6
+TRACE IMAP Sample 3 -> Ok(Done); badge=6
+TRACE IMAP Sample 2 -> Ok(Done); badge=6
+TRACE IMAP Sample 1 -> Ok(Done); badge=6
+TRACE all six acknowledged and server inbox unread=0; cached badge=6
+TRACE after ordinary refresh rows=0; badge=0
+TRACE fix path: after targeted refresh live unread=0, stored unread=0, badge=0
+test engine::tests::investigate_gmail_imap_reader_done_on_loopback ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 83 filtered out; finished in 0.10s

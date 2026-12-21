@@ -1,0 +1,17 @@
+✔ Test aSlowBadgeCountDoesNotOutlastTheBackgroundRefreshBudget() passed after 0.165 seconds.
+✔ Test theBadgeCountsAllFoldersWhenAsked() passed after 0.007 seconds.
+✔ Test theBadgeIsTheEnginesCount() passed after 0.003 seconds.
+✔ Test readingAndArchivingAllSixUpdatesTheBadgeBeforeBackgrounding() passed after 0.005 seconds.
+✔ Test refreshingTheChangedAccountsBadgeKeepsOtherAccountsAndFiledMail() passed after 0.004 seconds.
+✔ Test aFailedBadgeRefreshKeepsTheLastCountAndRetries() passed after 0.010 seconds.
+✔ Test backgroundWaitsForBadgeRefreshOfASecondConfirmedAction() passed after 0.004 seconds.
+✔ Test undoAndBatchDoneBothRefreshTheBadge() passed after 0.005 seconds.
+✔ Test disabledBadgeDoesNotRefreshAfterDone() passed after 0.005 seconds.
+✔ Test disablingTheBadgeDoesNotWaitForAStalledRefresh() passed after 0.009 seconds.
+✔ Test mutingASpaceWithAnUnavailableAccountStillUpdatesTheBadge() passed after 0.012 seconds.
+✔ Test aMissingServerUnreadCountDoesNotClearTheBadge() passed after 0.005 seconds.
+✔ Test liveInboxCountUpdatesTheBadgeWhenTheStoredCountLags() passed after 0.004 seconds.
+✔ Test oneUnavailableAccountDoesNotFreezeAnotherAccountsBadge() passed after 0.004 seconds.
+✔ Test theBadgeRefreshWaitsForAMailboxRefreshAlreadyInFlight() passed after 0.106 seconds.
+✔ Test run with 639 tests in 64 suites passed after 10.473 seconds.
+** TEST SUCCEEDED **

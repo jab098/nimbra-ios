@@ -1,0 +1,12 @@
+BADGE initial label=Badge Baseline value=Optional(5 new items)
+BADGE reader then row Done 1: Badge sample 1
+BADGE reader then row Done 2: Badge sample 2
+BADGE reader then row Done 3: Badge sample 3
+BADGE reader then row Done 4: Badge sample 4
+BADGE reader then row Done 5: Badge sample 5
+BADGE reader then row Done 6: Badge sample 6
+BADGE after all Done: label=Badge Baseline value=Optional(5 new items) expected=6
+	 Executed 1 test, with 0 failures (0 unexpected) in 29.979 (29.982) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 29.979 (29.982) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 29.979 (29.985) seconds
+** TEST EXECUTE SUCCEEDED **
