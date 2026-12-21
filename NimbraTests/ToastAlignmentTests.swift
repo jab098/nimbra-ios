@@ -28,6 +28,8 @@ struct ToastAlignmentTests {
         let zero = columns.toastAlignment(sidebarDocked: false, inboxZero: true, fullScreen: false)
         #expect(zero.leading == 84)
         #expect((867 + zero.leading - zero.trailing) / 2 == 475.5)
+        // The reader alone is centred in the safe area, as its actions are.
+        #expect(columns.toastAlignment(sidebarDocked: false, inboxZero: false, fullScreen: true) == ToastAlignment())
     }
 
     @Test func dockedIPadUsesTheArtworkBesideTheSidebarAtInboxZero() {

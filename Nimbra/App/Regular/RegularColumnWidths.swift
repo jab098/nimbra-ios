@@ -41,10 +41,12 @@ nonisolated struct RegularColumnWidths: Equatable, Sendable {
     var list: CGFloat {
         min(available, Self.listWidth, max(Self.minimumListWidth, (available * Self.listShare).rounded()))
     }
-    /// The toast uses the reader while the columns are present, and the artwork's
-    /// centre when the whole Inbox is empty.
+    /// The toast uses the reader while the columns are present, the artwork's centre when
+    /// the whole Inbox is empty, and the safe area's centre (where the full-screen reader and
+    /// its actions are) when the thread is on its own.
     func toastAlignment(sidebarDocked: Bool, inboxZero: Bool, fullScreen: Bool) -> ToastAlignment {
-        if isLandscape, !inboxZero, !fullScreen {
+        if fullScreen { return ToastAlignment() }
+        if isLandscape, !inboxZero {
             return ToastAlignment(shift: (sidebarDocked ? Self.sidebarWidth + Self.sidebarInset : 0) + list + Self.separatorWidth)
         }
         return .window(

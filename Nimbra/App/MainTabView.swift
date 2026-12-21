@@ -143,6 +143,9 @@ struct MainTabView: View {
                     ToastView(toast: toast) { action in
                         Task { await app.run(action) }
                     }
+                    // Centred on the window (the Duo's cover), only here: the toasts over a
+                    // thread's or a selection's bar stay centred on that bar.
+                    .environment(\.toastAlignment, toastAlignment)
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
                     .id(toast.id)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -151,7 +154,6 @@ struct MainTabView: View {
         }
         .animation(.smooth(duration: 0.25), value: app.toast)
         .environment(\.threadToastHost, toastHost)
-        .environment(\.toastAlignment, toastAlignment)
         .environment(\.inboxZeroToastTop, app.toast == nil || toastHost.isShown ? nil : toastTop)
         // Duo/Tab Bar · Compact: the icons alone, on a 309 pt Split View half.
         .tabBarIconsOnly(isIconOnly)

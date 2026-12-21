@@ -72,9 +72,10 @@ struct DuoSplitView: View {
                 }
                 .overlay(alignment: .bottom) {
                     if let toast = app.toast {
-                        // Inbox zero spans the tabs as well as the reader. Keep the
-                        // centred toast above the system's 62 pt floating tab bar.
-                        ToastView(toast: toast, bottomGap: ToastView.gapAboveBar + (isInboxZero ? 62 : 0)) { action in
+                        // At the height it has above the list's 62 pt floating tab bar, so
+                        // it also clears the reader's actions, which sit level with that bar,
+                        // and Inbox zero's tab bar when the sky spans both columns.
+                        ToastView(toast: toast, bottomGap: ToastView.gapAboveBar + 62) { action in
                             Task { await app.run(action) }
                         }
                         .environment(\.toastAlignment, isInboxZero ? windowToastAlignment : ToastAlignment(shift: listWidth + 1))
