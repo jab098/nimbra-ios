@@ -73,6 +73,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
 ### Fixed
+- **Reading actions at the bottom on the unfolded iPhone Duo in landscape.** Done, Snooze, Reply and Forward sit in one capsule at the bottom of the conversation, with Reply all when someone else is on the thread, and notices like Undo sit above it. Thanks, [jab098](https://github.com/jab098).
 - **Search and More stay in reach on the iPhone Duo.** Folded or unfolded, Search and More are there at Inbox zero too, and beside the list in landscape. Thanks, [jab098](https://github.com/jab098).
 - **More room in portrait on an open iPhone Duo.** The mailbox and conversation each fill the screen, Mailboxes opens over the list, and the same mailbox and open conversation stay selected when you fold, unfold or rotate. Thanks, [jab098](https://github.com/jab098).
 - **The list comes back when the fullscreen conversation is gone.** On iPad and the unfolded iPhone Duo, marking a conversation Done, snoozing it or moving it to trash brings back the list and Undo when there is no conversation left to show in the reader. Thanks, [jab098](https://github.com/jab098).
