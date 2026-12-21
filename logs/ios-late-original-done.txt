@@ -1,0 +1,35 @@
+iPhone 17e, iOS 27.3; test runner excerpt
+◇ Test run started.
+◇ Suite BadgeDoneInvestigationTests started.
+◇ Test acknowledgedDoneLeavesBadgeUntilRefresh() started.
+TRACE badge: 6 visible -> 0 visible; background badge = 6
+TRACE badge: after refresh = 0
+✔ Test acknowledgedDoneLeavesBadgeUntilRefresh() passed after 0.025 seconds.
+◇ Test acknowledgedReaderDoneCanReappearWhenProviderStillListsTwo() started.
+TRACE reader Done accepted six times, badge 6 -> 2, visible 0 -> 2 after 121s
+TRACE repeat Done, badge 2 -> 0 after refresh
+✔ Test acknowledgedReaderDoneCanReappearWhenProviderStillListsTwo() passed after 0.010 seconds.
+◇ Test aLateOriginalDoneCanCompleteWhileTheReturnedRowIsOpen() started.
+TRACE late original Done: reopened stale row, no new Done call, original completion published toast, refreshed inbox empty while reader remains open
+✔ Test aLateOriginalDoneCanCompleteWhileTheReturnedRowIsOpen() passed after 0.021 seconds.
+◇ Test queuedOrStaleDoneThreadsReappearAfterSuppressionExpires() started.
+TRACE two pending: visible = 0, badge = 2
+TRACE after 121 seconds: visible = 2, badge = 2
+✔ Test queuedOrStaleDoneThreadsReappearAfterSuppressionExpires() passed after 0.009 seconds.
+✔ Suite BadgeDoneInvestigationTests passed after 0.067 seconds.
+◇ Suite LeftListingTests started.
+◇ Test aThreadMarkedDoneStaysOutOfAStaleRefresh() started.
+✔ Test aThreadMarkedDoneStaysOutOfAStaleRefresh() passed after 0.004 seconds.
+◇ Test onceTheServerAgreesTheThreadCanComeBack() started.
+✔ Test onceTheServerAgreesTheThreadCanComeBack() passed after 0.004 seconds.
+◇ Test undoShowsTheThreadAgainAndARefreshKeepsIt() started.
+✔ Test undoShowsTheThreadAgainAndARefreshKeepsIt() passed after 0.004 seconds.
+◇ Test aRefusedDoneKeepsNothingOut() started.
+✔ Test aRefusedDoneKeepsNothingOut() passed after 0.005 seconds.
+◇ Test aThreadIsKeptOutForTwoMinutesAtMost() started.
+✔ Test aThreadIsKeptOutForTwoMinutesAtMost() passed after 0.004 seconds.
+◇ Test allInboxesKeepsADoneThreadOutOfAStaleRefresh() started.
+✔ Test allInboxesKeepsADoneThreadOutOfAStaleRefresh() passed after 0.005 seconds.
+✔ Suite LeftListingTests passed after 0.029 seconds.
+✔ Test run with 10 tests in 2 suites passed after 0.098 seconds.
+** TEST EXECUTE SUCCEEDED **

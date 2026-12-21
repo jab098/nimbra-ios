@@ -1,0 +1,32 @@
+{
+  "totalTestCount": 9,
+  "passedTests": 9,
+  "failedTests": 0,
+  "skippedTests": 0,
+  "devices": [
+    {
+      "device": "iPad Pro 11-inch (M5)",
+      "passedTests": 9,
+      "failedTests": 0,
+      "skippedTests": 0
+    },
+    {
+      "device": "iPhone 17e",
+      "passedTests": 9,
+      "failedTests": 0,
+      "skippedTests": 0
+    },
+    {
+      "device": "iPhone 18 Pro Max",
+      "passedTests": 9,
+      "failedTests": 0,
+      "skippedTests": 0
+    },
+    {
+      "device": "iPhone Duo",
+      "passedTests": 9,
+      "failedTests": 0,
+      "skippedTests": 0
+    }
+  ]
+}

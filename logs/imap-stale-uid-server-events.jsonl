@@ -1,0 +1,17 @@
+{"time": 1797853264.4594681, "event": "ready", "inbox": [1, 2, 3, 4, 5, 6]}
+{"time": 1797853267.856522, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "6 -X-GM-LABELS (\\Inbox)"}
+{"time": 1797853267.856549, "event": "other-device-label-change", "messages": [6], "inbox": [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]}
+{"time": 1797853267.8601348, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "5 -X-GM-LABELS (\\Inbox)"}
+{"time": 1797853267.860157, "event": "other-device-label-change", "messages": [5], "inbox": [[1, 1], [2, 2], [3, 3], [4, 4]]}
+{"time": 1797853267.8635478, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "4 -X-GM-LABELS (\\Inbox)"}
+{"time": 1797853267.863567, "event": "other-device-label-change", "messages": [4], "inbox": [[1, 1], [2, 2], [3, 3]]}
+{"time": 1797853267.867303, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "3 -X-GM-LABELS (\\Inbox)"}
+{"time": 1797853267.867317, "event": "other-device-label-change", "messages": [3], "inbox": [[1, 1], [2, 2]]}
+{"time": 1797853267.8710048, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "2 -X-GM-LABELS (\\Inbox)"}
+{"time": 1797853267.871095, "event": "stale-uid-store-no-op", "messages": [2], "inbox": [[1, 1], [2, 7]]}
+{"time": 1797853267.8762188, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "1 -X-GM-LABELS (\\Inbox)"}
+{"time": 1797853267.876278, "event": "stale-uid-store-no-op", "messages": [1], "inbox": [[1, 8], [2, 7]]}
+{"time": 1797853267.885344, "event": "request", "folder": "[Gmail]/All Mail", "command": "UID STORE", "arguments": "102 -X-GM-LABELS (\\Inbox)"}
+{"time": 1797853267.885401, "event": "other-device-label-change", "messages": [2], "inbox": [[1, 8]]}
+{"time": 1797853267.886101, "event": "request", "folder": "[Gmail]/All Mail", "command": "UID STORE", "arguments": "101 -X-GM-LABELS (\\Inbox)"}
+{"time": 1797853267.886135, "event": "other-device-label-change", "messages": [1], "inbox": []}

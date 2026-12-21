@@ -1,0 +1,21 @@
+diff --git a/NimbraTests/FakeEngine.swift b/NimbraTests/FakeEngine.swift
+index 30ada53..d45a00e 100644
+--- a/NimbraTests/FakeEngine.swift
++++ b/NimbraTests/FakeEngine.swift
+@@ -21,6 +21,8 @@ nonisolated final class FakeEngine: MailEngine {
+         /// Holds each `refreshMailbox` until signalled, once it said it started (a slow
+         /// first download).
+         var refreshGate: DispatchSemaphore?
++        // Diagnostic: hold only Done requests while other engine work continues.
++        var doneGate: DispatchSemaphore?
+         var refreshStarted: AsyncStream<String>.Continuation?
+         /// Holds each `allInboxes` and `everyMailbox` until signalled, once it said it
+         /// started (a Space switched while every account's mailbox is on its way).
+@@ -509,6 +511,7 @@ nonisolated final class FakeEngine: MailEngine {
+ 
+     func apply(accountId: String, threadId: String, action: ThreadAction) throws -> ActionOutcome {
+         try record("apply \(threadId) \(action)", "apply")
++        if action == .done { state.withLock { $0.doneGate }?.wait() }
+         return state.withLock { $0.outcome }
+     }
+ 

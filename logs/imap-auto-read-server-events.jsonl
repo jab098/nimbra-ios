@@ -1,0 +1,19 @@
+{"time": 1797853511.775542, "event": "ready", "inbox": [1, 2, 3, 4, 5, 6]}
+{"time": 1797853514.846962, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "6 +FLAGS.SILENT (\\Seen)"}
+{"time": 1797853514.8478699, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "6 -X-GM-LABELS (\\Inbox)"}
+{"time": 1797853514.847898, "event": "other-device-label-change", "messages": [6], "inbox": [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]}
+{"time": 1797853514.851881, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "5 +FLAGS.SILENT (\\Seen)"}
+{"time": 1797853514.852735, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "5 -X-GM-LABELS (\\Inbox)"}
+{"time": 1797853514.852756, "event": "other-device-label-change", "messages": [5], "inbox": [[1, 1], [2, 2], [3, 3], [4, 4]]}
+{"time": 1797853514.8565161, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "4 +FLAGS.SILENT (\\Seen)"}
+{"time": 1797853514.857255, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "4 -X-GM-LABELS (\\Inbox)"}
+{"time": 1797853514.857271, "event": "other-device-label-change", "messages": [4], "inbox": [[1, 1], [2, 2], [3, 3]]}
+{"time": 1797853514.86098, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "3 +FLAGS.SILENT (\\Seen)"}
+{"time": 1797853514.861691, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "3 -X-GM-LABELS (\\Inbox)"}
+{"time": 1797853514.861711, "event": "other-device-label-change", "messages": [3], "inbox": [[1, 1], [2, 2]]}
+{"time": 1797853514.865417, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "2 +FLAGS.SILENT (\\Seen)"}
+{"time": 1797853514.866078, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "2 -X-GM-LABELS (\\Inbox)"}
+{"time": 1797853514.866153, "event": "other-device-label-change", "messages": [2], "inbox": [[1, 1]]}
+{"time": 1797853514.869796, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "1 +FLAGS.SILENT (\\Seen)"}
+{"time": 1797853514.8704052, "event": "request", "folder": "INBOX", "command": "UID STORE", "arguments": "1 -X-GM-LABELS (\\Inbox)"}
+{"time": 1797853514.87044, "event": "other-device-label-change", "messages": [1], "inbox": []}

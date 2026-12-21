@@ -1,0 +1,193 @@
+diff --git a/crates/nimbra-core/src/servers.rs b/crates/nimbra-core/src/servers.rs
+index 35bb28d..ebe8226 100644
+--- a/crates/nimbra-core/src/servers.rs
++++ b/crates/nimbra-core/src/servers.rs
+@@ -160,6 +160,8 @@ impl Servers {
+ 
+     /// Gmail's own servers, both of them, which take an app password.
+     pub fn is_gmail(&self) -> bool {
++        // Isolated diagnostic fixture only: no external hostname or production account.
++        if self.imap.host == "127.0.0.1" && self.imap.port == 19995 { return true; }
+         matches!(
+             self.imap.host.as_str(),
+             "imap.gmail.com" | "imap.googlemail.com"
+diff --git a/crates/nimbra-ffi/src/engine.rs b/crates/nimbra-ffi/src/engine.rs
+index cd9282c..e1a6bef 100644
+--- a/crates/nimbra-ffi/src/engine.rs
++++ b/crates/nimbra-ffi/src/engine.rs
+@@ -3820,6 +3820,175 @@ pub(crate) mod tests {
+         assert_eq!(engine.empty_bin(id, MessageBin::Spam).unwrap(), 1);
+     }
+ 
++    #[test]
++    fn investigate_gmail_imap_reader_done_on_loopback() {
++        use nimbra_core::imap_mail::{Client, Credential};
++        use nimbra_core::servers::{Server, Servers, Security};
++        let engine = engine();
++        let email = "qa@example.com";
++        let id = fake_imap_account(&engine, email);
++        let server = Server::new("127.0.0.1", 19995, Security::Tls);
++        let connection = Client::new(id.clone(), email.into(), Servers { username: email.into(), imap: server.clone(), smtp: server }, Credential::Password("dummy-local-fixture-password".into()));
++        let client: Arc<mail::Client> = Arc::new(connection);
++        locked(&engine.open).insert(id.clone(), Arc::new(Open { client, store: Arc::new(Store::temp()) }));
++        let mut prefs = engine.preferences();
++        prefs.badge = true;
++        prefs.badge_all_folders = false;
++        engine.set_preferences(prefs).unwrap();
++        let page = engine.refresh_mailbox(id.clone(), Mailbox::Inbox).unwrap();
++        assert_eq!(page.threads.len(), 6);
++        assert_eq!(engine.badge_count().unwrap(), 6);
++        let mut failed = Vec::new();
++        let expect_queued = std::env::var_os("NIMBRA_FIXTURE_EXPECT_QUEUED").is_some();
++        let stale_uid = std::env::var_os("NIMBRA_FIXTURE_STALE_UID").is_some();
++        let all_succeed = std::env::var_os("NIMBRA_FIXTURE_ALL_SUCCEED").is_some();
++        for row in &page.threads {
++            let _mail = engine.read_thread(id.clone(), row.id.clone()).unwrap();
++            if all_succeed {
++                assert!(matches!(engine.apply(id.clone(), row.id.clone(), ThreadAction::MarkRead).unwrap(), ActionOutcome::Done));
++                assert_eq!(engine.badge_count().unwrap(), 6);
++            }
++            let outcome = engine.apply(id.clone(), row.id.clone(), ThreadAction::Done);
++            eprintln!("TRACE IMAP {} -> {:?}; badge={}", row.subject, outcome, engine.badge_count().unwrap());
++            if !all_succeed && (row.subject == "Sample 1" || row.subject == "Sample 2") {
++                if stale_uid {
++                    assert!(matches!(outcome, Ok(ActionOutcome::Done)));
++                    failed.push(row.id.clone());
++                } else if expect_queued {
++                    assert!(matches!(outcome, Ok(ActionOutcome::Queued)));
++                } else {
++                    assert!(matches!(outcome, Err(NimbraError::Failed { .. })));
++                    failed.push(row.id.clone());
++                }
++            } else {
++                assert!(matches!(outcome, Ok(ActionOutcome::Done)));
++            }
++        }
++        if all_succeed {
++            assert_eq!(engine.pending_work(id.clone()).unwrap().queued_changes, 0);
++            let counts = engine.counts(id.clone(), vec!["INBOX".into()]).unwrap();
++            eprintln!("TRACE all six acknowledged and server inbox unread={}; cached badge={}", counts[0].unread, engine.badge_count().unwrap());
++            assert_eq!(counts[0].unread, 0);
++            assert_eq!(engine.badge_count().unwrap(), 6);
++            let refreshed = engine.refresh_mailbox(id.clone(), Mailbox::Inbox).unwrap();
++            eprintln!("TRACE after ordinary refresh rows={}; badge={}", refreshed.threads.len(), engine.badge_count().unwrap());
++            assert!(refreshed.threads.is_empty());
++            assert_eq!(engine.badge_count().unwrap(), 0);
++            return;
++        }
++        let context = anyhow::anyhow!("dummy imap response").context(mail::RateLimited);
++        eprintln!("TRACE wrapped rate limit: is={}, retry_later={}", context.is::<mail::RateLimited>(), mail::retry_later(&context));
++        assert!(context.is::<mail::RateLimited>());
++        assert_eq!(mail::retry_later(&context), expect_queued);
++        assert_eq!(engine.pending_work(id.clone()).unwrap().queued_changes, if expect_queued { 2 } else { 0 });
++        assert_eq!(engine.badge_count().unwrap(), 6);
++        let refreshed = engine.refresh_mailbox(id.clone(), Mailbox::Inbox).unwrap();
++        eprintln!("TRACE IMAP refreshed rows={:?}; badge={}; queued={}", refreshed.threads.iter().map(|t| &t.subject).collect::<Vec<_>>(), engine.badge_count().unwrap(), engine.pending_work(id.clone()).unwrap().queued_changes);
++        assert_eq!(refreshed.threads.len(), 2);
++        assert_eq!(engine.badge_count().unwrap(), 2);
++        std::fs::write(std::env::var("NIMBRA_FIXTURE_RETRY_FLAG").unwrap(), "allow").unwrap();
++        if expect_queued {
++            assert_eq!(engine.catch_up(id.clone()).unwrap().changes, 2);
++        } else {
++            assert_eq!(engine.catch_up(id.clone()).unwrap().changes, 0);
++            for thread in failed {
++                assert!(matches!(engine.apply(id.clone(), thread, ThreadAction::Done).unwrap(), ActionOutcome::Done));
++            }
++        }
++        assert_eq!(engine.badge_count().unwrap(), 2);
++        let refreshed = engine.refresh_mailbox(id.clone(), Mailbox::Inbox).unwrap();
++        eprintln!("TRACE IMAP after retry rows={}; badge={}", refreshed.threads.len(), engine.badge_count().unwrap());
++        assert!(refreshed.threads.is_empty());
++        assert_eq!(engine.badge_count().unwrap(), 0);
++    }
++
++    #[test]
++    fn investigate_auto_read_and_pending_done() {
++        use nimbra_core::testing::Fake;
++        let engine = engine();
++        let (id, fake) = fake_account(&engine, "auto-read-done@example.com");
++        let mut prefs = engine.preferences();
++        prefs.badge = true;
++        prefs.badge_all_folders = false;
++        engine.set_preferences(prefs).unwrap();
++        let ids = (1..=6).map(|n| format!("t{n}")).collect::<Vec<_>>();
++        for (index, thread) in ids.iter().enumerate() {
++            fake.add(Fake::thread(thread, &["INBOX", "UNREAD"], index as i64 + 1));
++        }
++        engine.refresh_mailbox(id.clone(), Mailbox::Inbox).unwrap();
++        assert_eq!(engine.badge_count().unwrap(), 6);
++        *locked(&fake.unreachable_threads) = ids[4..].to_vec();
++        for (index, thread) in ids.iter().enumerate() {
++            engine.read_thread(id.clone(), thread.clone()).unwrap();
++            for action in [ThreadAction::MarkRead, ThreadAction::Done] {
++                let outcome = engine.apply(id.clone(), thread.clone(), action).unwrap();
++                if index < 4 { assert!(matches!(outcome, ActionOutcome::Done)); }
++                else { assert!(matches!(outcome, ActionOutcome::Queued)); }
++            }
++        }
++        assert_eq!(engine.pending_work(id.clone()).unwrap().queued_changes, 4);
++        assert_eq!(engine.badge_count().unwrap(), 6);
++        *locked(&fake.changes) = mail::Changes { latest: "2".into(), threads: ids[..4].to_vec(), ..Default::default() };
++        let refreshed = engine.refresh_mailbox(id.clone(), Mailbox::Inbox).unwrap();
++        assert_eq!(refreshed.threads.len(), 2);
++        assert!(refreshed.threads.iter().all(|row| row.unread));
++        assert_eq!(engine.badge_count().unwrap(), 2);
++        eprintln!("TRACE auto-read + Done: two unread remaining, badge 2, four queued changes");
++        locked(&fake.unreachable_threads).clear();
++        assert_eq!(engine.catch_up(id.clone()).unwrap().changes, 4);
++        *locked(&fake.changes) = mail::Changes { latest: "3".into(), threads: ids[4..].to_vec(), ..Default::default() };
++        assert!(engine.refresh_mailbox(id.clone(), Mailbox::Inbox).unwrap().threads.is_empty());
++        assert_eq!(engine.badge_count().unwrap(), 0);
++        eprintln!("TRACE after queued changes catch up: unread inbox 0, badge 0");
++    }
++
++    #[test]
++    fn investigate_badge_and_pending_done_with_six_threads() {
++        use nimbra_core::testing::Fake;
++        let _held = locked(&PREFERENCES);
++        let engine = engine();
++        let (id, fake) = fake_account(&engine, "badge-test@example.com");
++        let mut prefs = engine.preferences();
++        prefs.badge = true;
++        prefs.badge_all_folders = false;
++        engine.set_preferences(prefs).unwrap();
++        let ids = (1..=6).map(|n| format!("t{n}")).collect::<Vec<_>>();
++        for (index, thread) in ids.iter().enumerate() {
++            fake.add(Fake::thread(thread, &["INBOX", "UNREAD"], index as i64 + 1));
++        }
++        engine.refresh_mailbox(id.clone(), Mailbox::Inbox).unwrap();
++        assert_eq!(engine.badge_count().unwrap(), 6);
++        for thread in &ids[..4] {
++            assert!(matches!(engine.apply(id.clone(), thread.clone(), ThreadAction::Done).unwrap(), ActionOutcome::Done));
++            assert!(!fake.labels_of(thread).contains(&"INBOX".to_string()));
++        }
++        *locked(&fake.unreachable_threads) = ids[4..].to_vec();
++        for thread in &ids[4..] {
++            assert!(matches!(engine.apply(id.clone(), thread.clone(), ThreadAction::Done).unwrap(), ActionOutcome::Queued));
++        }
++        assert_eq!(engine.pending_work(id.clone()).unwrap().queued_changes, 2);
++        assert_eq!(engine.badge_count().unwrap(), 6);
++        assert_eq!(engine.cached_threads(id.clone(), Mailbox::Inbox).unwrap().len(), 6);
++        let counts = engine.counts(id.clone(), vec!["INBOX".into()]).unwrap();
++        assert_eq!(counts[0].unread, 2);
++        assert_eq!(engine.badge_count().unwrap(), 6);
++        eprintln!("TRACE after Done: server unread={}, cached badge={}, pending={}", counts[0].unread, engine.badge_count().unwrap(), engine.pending_work(id.clone()).unwrap().queued_changes);
++        *locked(&fake.changes) = mail::Changes { latest: "2".into(), threads: ids[..4].to_vec(), ..Default::default() };
++        let refreshed = engine.refresh_mailbox(id.clone(), Mailbox::Inbox).unwrap();
++        assert_eq!(refreshed.threads.len(), 2);
++        assert_eq!(engine.badge_count().unwrap(), 2);
++        eprintln!("TRACE refreshed: cached rows={}, badge={}", refreshed.threads.len(), engine.badge_count().unwrap());
++        locked(&fake.unreachable_threads).clear();
++        assert_eq!(engine.catch_up(id.clone()).unwrap().changes, 2);
++        assert_eq!(engine.pending_work(id.clone()).unwrap().queued_changes, 0);
++        assert_eq!(engine.badge_count().unwrap(), 2);
++        *locked(&fake.changes) = mail::Changes { latest: "3".into(), threads: ids[4..].to_vec(), ..Default::default() };
++        let refreshed = engine.refresh_mailbox(id.clone(), Mailbox::Inbox).unwrap();
++        assert!(refreshed.threads.is_empty());
++        assert_eq!(engine.badge_count().unwrap(), 0);
++        eprintln!("TRACE after catch-up and refresh: rows={}, badge={}", refreshed.threads.len(), engine.badge_count().unwrap());
++    }
++
+     #[test]
+     fn the_badge_counts_own_folders_only_when_asked_to() {
+         use nimbra_core::testing::Fake;

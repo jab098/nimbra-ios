@@ -1,0 +1,16 @@
+running 1 test
+nimbra: indexed Inbox (6 of 6 messages) in 3 ms
+nimbra: indexed Sent (0 of 0 messages) in 0 ms
+nimbra: indexed Drafts (0 of 0 messages) in 0 ms
+TRACE IMAP Sample 6 -> Ok(Done); badge=6
+TRACE IMAP Sample 5 -> Ok(Done); badge=6
+TRACE IMAP Sample 4 -> Ok(Done); badge=6
+TRACE IMAP Sample 3 -> Ok(Done); badge=6
+TRACE IMAP Sample 2 -> Ok(Done); badge=6
+TRACE IMAP Sample 1 -> Ok(Done); badge=6
+TRACE wrapped rate limit: is=true, retry_later=false
+nimbra: indexed All (6 of 6 messages) in 2 ms
+TRACE IMAP refreshed rows=["Sample 2", "Sample 1"]; badge=2; queued=0
+TRACE IMAP after retry rows=0; badge=0
+test engine::tests::investigate_gmail_imap_reader_done_on_loopback ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.08s
