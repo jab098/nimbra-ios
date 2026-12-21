@@ -25,6 +25,7 @@ struct RegularSplitView: View {
     @Binding var navigation: MailboxNavigation
     /// The first thread shown automatically beside a list, before the user opens one.
     @State private var previewThread: MailThread.ID?
+    @State private var pulled: CGFloat = 0
     @State private var wantsThreadFullScreen = RegularSplitView.fullScreenAtLaunch
     /// The width the columns share, once measured.
     @State private var widths: RegularColumnWidths?
@@ -45,13 +46,7 @@ struct RegularSplitView: View {
     private var isThreadFullScreen: Bool { wantsThreadFullScreen && selection.wrappedValue != nil }
 
     var body: some View {
-        Group {
-            if app.isInboxZero(list), !isThreadFullScreen {
-                inboxZero
-            } else {
-                columns
-            }
-        }
+        columns
         // The bars and the sidebar's glass a little lower than the status bar's text.
         .safeAreaPadding(.top, Self.topGap)
         .overlay { floatingSidebar }
@@ -91,10 +86,6 @@ struct RegularSplitView: View {
         .onChange(of: app.accountID) {
             if list == .inbox { navigation.inboxThread = nil }
             app.inboxMergesAccounts = false
-        }
-        // All inboxes picked again at Inbox zero: no list shows to bring it up to date.
-        .task(id: list) {
-            if case .listing(let key) = list, app.isInboxZero(list) { await app.refreshListing(key) }
         }
         // A tapped notification's thread fills the screen.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
@@ -143,12 +134,11 @@ struct RegularSplitView: View {
         usesDuoSideReaderToolbar && selection.wrappedValue != nil && (!app.isInboxZero(list) || isThreadFullScreen)
     }
 
-    /// The sidebar (where it docks), the list and the thread, side by side. The sidebar floats on
-    /// its own glass beside the list, as it does over Inbox zero's sky; each column has its
-    /// own stack and bar, so no split view lays them out (its hidden sidebar column kept an
-    /// empty strip beside the glass).
+    /// The list stays in place at Inbox zero so its pull to refresh continues when mail arrives.
+    /// At Inbox zero the list fills the space beside the sidebar, with the sky behind both.
     private var columns: some View {
-        HStack(spacing: 0) {
+        let inboxZero = app.isInboxZero(list) && !isThreadFullScreen
+        return HStack(spacing: 0) {
             // The sidebar, the list and their separator leave and come back as one, so the
             // thread's edge stays against the separator the whole way (a crossfade with
             // Reduce Motion).
@@ -158,35 +148,33 @@ struct RegularSplitView: View {
                         sidebarPanel
                     }
                     listColumn
-                        .frame(width: widths?.list ?? RegularColumnWidths.listWidth)
-                    Rectangle()
-                        .fill(Color.borderSubtle)
-                        .frame(width: RegularColumnWidths.separatorWidth)
-                        .ignoresSafeArea()
+                        .frame(width: inboxZero ? nil : widths?.list ?? RegularColumnWidths.listWidth)
+                    if !inboxZero {
+                        Rectangle()
+                            .fill(Color.borderSubtle)
+                            .frame(width: RegularColumnWidths.separatorWidth)
+                            .ignoresSafeArea()
+                    }
                 }
                 .transition(reduceMotion ? .opacity : .move(edge: .leading))
             }
-            ThreadColumn(
-                list: list, selection: selection, isFullScreen: isThreadFullScreen,
-                hidesSidebar: isSidebarDocked,
-                hideColumns: isLandscape ? { setFullScreen(true) } : nil
-            ) {
-                setFullScreen(false)
+            if !inboxZero {
+                ThreadColumn(
+                    list: list, selection: selection, isFullScreen: isThreadFullScreen,
+                    hidesSidebar: isSidebarDocked,
+                    hideColumns: isLandscape ? { setFullScreen(true) } : nil
+                ) {
+                    setFullScreen(false)
+                }
             }
         }
-        .background(Color.bgList.ignoresSafeArea())
-    }
-
-    /// Inbox zero: the sky over the whole screen, the sidebar's glass floating over it
-    /// (where it docks), and the list's bar across the rest, with no thread.
-    private var inboxZero: some View {
-        HStack(spacing: 0) {
-            if isSidebarDocked {
-                sidebarPanel
+        .background {
+            if inboxZero {
+                InboxZeroView(leadingInset: isSidebarDocked ? RegularColumnWidths.sidebarWidth + 16 : 0, pull: pulled)
+            } else {
+                Color.bgList.ignoresSafeArea()
             }
-            listColumn
         }
-        .background { InboxZeroView(leadingInset: isSidebarDocked ? RegularColumnWidths.sidebarWidth + 16 : 0) }
     }
 
     /// The landscape sidebar beside the list, with mail and at Inbox zero alike: its glass
@@ -215,7 +203,7 @@ struct RegularSplitView: View {
 
     private var listColumn: some View {
         ListColumn(
-            list: list, selection: selection, isSidebarHidden: !isSidebarDocked,
+            list: list, selection: selection, pulled: $pulled, isSidebarHidden: !isSidebarDocked,
             sidebarButton: sidebarButton
         )
     }

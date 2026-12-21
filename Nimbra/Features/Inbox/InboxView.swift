@@ -67,6 +67,8 @@ struct InboxView: View {
                             .transition(.opacity)
                     }
                 }
+                // Keep the scroll view as wide as the screen even without rows or chips.
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollPosition($scroll)
             // MARK: Selection: the actions' bar where the tab bar was.

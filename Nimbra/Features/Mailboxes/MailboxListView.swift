@@ -12,6 +12,9 @@ struct MailboxListView: View {
     /// On the upright Duo the mailbox is the tab's root, with the reader pushed over it.
     var portraitPath: Binding<[MailThread.ID]>?
     var onPortraitAccountSelected: () -> Void = {}
+    /// The regular split view draws its own shared Inbox zero sky.
+    var showsInboxZero = true
+    var inboxZeroPull: Binding<CGFloat>? = nil
     @Environment(AppModel.self) private var app
     @State private var portraitHeader = InboxHeader(reservesSpace: true)
     @State private var labelEdit: LabelEdit?
@@ -113,7 +116,11 @@ struct MailboxListView: View {
                 .padding(.bottom, 24)
             } else if listing?.isListed == true {
                 // An inbox's Inbox zero fills the screen behind the bar (below).
-                if key.mailbox != .inbox {
+                if key.mailbox == .inbox {
+                    // Give the empty scroll view its full width so it can be pulled.
+                    Color.clear.frame(height: 0)
+                        .frame(maxWidth: .infinity)
+                } else {
                     EmptyMailboxView(mailbox: key.mailbox, name: title)
                         .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
                 }
@@ -126,7 +133,7 @@ struct MailboxListView: View {
             }
         }
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
-        .pullToRefresh(pulled: $pulled) {
+        .pullToRefresh(pulled: inboxZeroPull ?? $pulled) {
             let before = Set(app.listings[key]?.threads.map(\.id) ?? [])
             await app.refreshListing(key)
             return (app.listings[key]?.threads ?? []).count { !before.contains($0.id) }
@@ -142,7 +149,7 @@ struct MailboxListView: View {
         .background {
             // All inboxes, or an account's Inbox, empty: Inbox zero, as the Inbox tab shows it.
             if key.mailbox == .inbox, threads.isEmpty, listing?.isListed == true {
-                InboxZeroView(pull: pulled)
+                if showsInboxZero { InboxZeroView(pull: inboxZeroPull?.wrappedValue ?? pulled) }
             } else {
                 Color.bgList
                     .ignoresSafeArea()
