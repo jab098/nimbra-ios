@@ -140,7 +140,7 @@ struct RegularSplitView: View {
     // MARK: Columns
 
     private var hasReaderFooter: Bool {
-        usesDuoSideReaderToolbar && selection != nil && (!app.isInboxZero(list) || isThreadFullScreen)
+        usesDuoSideReaderToolbar && selection.wrappedValue != nil && (!app.isInboxZero(list) || isThreadFullScreen)
     }
 
     /// The sidebar (where it docks), the list and the thread, side by side. The sidebar floats on
