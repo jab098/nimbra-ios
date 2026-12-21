@@ -17,6 +17,7 @@ import SwiftUI
 struct RegularSplitView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.usesDuoSideReaderToolbar) private var usesDuoSideReaderToolbar
     /// The sidebar beside the list, where it docks.
     @State private var showsSidebar = true
     /// The sidebar floating over the list, where it doesn't.
@@ -119,7 +120,8 @@ struct RegularSplitView: View {
                         .frame(maxWidth: 480)
                 }
             }
-            .padding(.bottom, 12)
+            // A Duo reader also has its actions at the bottom of this window.
+            .padding(.bottom, 12 + (hasReaderFooter ? ThreadColumn.footerHeight : 0))
         }
         .animation(.smooth(duration: 0.25), value: app.toast)
         // MARK: Keyboard
@@ -136,6 +138,10 @@ struct RegularSplitView: View {
     }
 
     // MARK: Columns
+
+    private var hasReaderFooter: Bool {
+        usesDuoSideReaderToolbar && selection.wrappedValue != nil && (!app.isInboxZero(list) || isThreadFullScreen)
+    }
 
     /// The sidebar (where it docks), the list and the thread, side by side. The sidebar floats on
     /// its own glass beside the list, as it does over Inbox zero's sky; each column has its
