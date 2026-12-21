@@ -267,6 +267,22 @@ struct NotificationsTests {
         #expect(notifier.badge == 7)
     }
 
+    @Test func doneWithNoNotificationShowingSetsTheBadgeAgain() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock {
+            $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("a", unread: true)]
+            $0.badge = 1
+        }
+        let (app, notifier) = await signedIn(engine)
+        await app.updateBadge()
+        #expect(notifier.badge == 1)
+        #expect(notifier.delivered.isEmpty)
+        // The engine counts the inbox again once the server took the change.
+        engine.state.withLock { $0.badge = 0 }
+        await app.markDone(MailThread.ID(account: "i1", thread: "a"))
+        #expect(notifier.badge == 0)
+    }
+
     @Test func doneFromANotificationWakesWhatIsDueThenArchives() async {
         let engine = FakeEngine(accounts: [Fixture.imap])
         engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("a"), Fixture.row("b")] }

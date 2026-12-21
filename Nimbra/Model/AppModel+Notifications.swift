@@ -221,14 +221,16 @@ extension AppModel {
     // MARK: Read
 
     /// Takes the notifications of `threads` out of Notification Center (read, Done or moved
-    /// here), the pushes' as well as the app's own, and sets the badge again.
+    /// here), the pushes' as well as the app's own, and sets the badge again, also when none
+    /// was showing: the engine counts the inbox again once the server takes the change.
     func withdrawNotifications(of threads: Set<MailThread.ID>) async {
         let gone = await notifier.delivered().filter { note in
             guard let about = MailNotification.parse(note.id), let thread = about.thread else { return false }
             return threads.contains(MailThread.ID(account: about.account, thread: thread))
         }
-        guard !gone.isEmpty else { return }
-        notifier.withdraw(pending: [], delivered: gone.map(\.identifier))
+        if !gone.isEmpty {
+            notifier.withdraw(pending: [], delivered: gone.map(\.identifier))
+        }
         await updateBadge()
     }
 
