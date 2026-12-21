@@ -27,19 +27,47 @@ struct LinkConfirmationTests {
         }
     }
 
-    @Test func aVeryLongHostShowsItsBeginningAndEndAndCanBeInspected() throws {
+    @Test func aVeryLongHostShowsItsEndOnWholeLabelsAndCanBeInspected() throws {
         let host = "\(String(repeating: "a", count: 63)).\(String(repeating: "b", count: 63)).example.com"
         let url = try #require(URL(string: "https://\(host)"))
         for accessibility in [false, true] {
             let confirmation = LinkConfirmation(url: url, accessibility: accessibility)
             let title = confirmation.title.replacingOccurrences(of: "\u{200B}", with: "")
-            #expect(title.count <= (accessibility ? 28 : 48))
-            #expect(title.hasPrefix("aaaa"))
-            #expect(title.hasSuffix(".example.com"))
-            #expect(title.contains("…"))
+            #expect(title == "…example.com")
             #expect(confirmation.isShortened)
             #expect(confirmation.url.shownHost == host)
         }
+    }
+
+    @Test func aLookalikeHostKeepsItsRegistrableDomainVisibleAtAccessibilitySizes() throws {
+        let url = try #require(URL(string: "https://www.paypal.com.secure-login-paypal.com/signin"))
+        let confirmation = LinkConfirmation(url: url, accessibility: true)
+        let title = confirmation.title.replacingOccurrences(of: "\u{200B}", with: "")
+        #expect(title == "…com.secure-login-paypal.com")
+        #expect(title.count <= 28)
+        #expect(confirmation.isShortened)
+        #expect(confirmation.url == url)
+    }
+
+    @Test func aHostThatFitsIsShownUnchanged() throws {
+        let host = "www.paypal.com.secure-login.com"
+        #expect(LinkConfirmation.shortened(host: host, limit: 48) == host)
+        let url = try #require(URL(string: "https://mail.example.com/"))
+        #expect(LinkConfirmation(url: url, accessibility: true).title == "mail.example.com")
+    }
+
+    @Test func wholeLabelsAreDroppedFromTheFront() {
+        let host = "links.mail.notifications.accounts.example-bank.co"
+        #expect(LinkConfirmation.shortened(host: host, limit: 28) == "…accounts.example-bank.co")
+        #expect(LinkConfirmation.shortened(host: host, limit: 48) == "…mail.notifications.accounts.example-bank.co")
+    }
+
+    @Test func theLastTwoLabelsAreShownWholeEvenPastTheLimit() {
+        let long = String(repeating: "b", count: 40)
+        #expect(LinkConfirmation.shortened(host: "www.\(long).com", limit: 28) == "…\(long).com")
+        // Nothing can be dropped without cutting the last two labels.
+        #expect(LinkConfirmation.shortened(host: "\(long).com", limit: 28) == "\(long).com")
+        #expect(LinkConfirmation.shortened(host: long, limit: 28) == long)
     }
 
     @Test func theHostRemainsTheActualDestinationEvenWithUserInfoAndAnIDN() throws {
