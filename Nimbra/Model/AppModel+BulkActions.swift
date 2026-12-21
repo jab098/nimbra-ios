@@ -94,7 +94,6 @@ extension AppModel {
         var failed: [(item: BulkItem, reason: String)] = []
         var stopped: [BulkItem] = []
         var sent = 0
-        var changedAccounts = Set<Account.ID>()
         for batch in Self.batches(items, size: max(1, bulkBatchSize)) {
             guard !bulkStops.contains(job) else {
                 stopped += batch
@@ -117,10 +116,7 @@ extension AppModel {
                     failed.append((item, reason))
                 }
             }
-            if madeThere {
-                reached(account)
-                changedAccounts.insert(account)
-            }
+            if madeThere { reached(account) }
             sent += batch.count
             if toast?.id == toastID { toast?.progress = Double(sent) / Double(items.count) }
         }
@@ -128,9 +124,6 @@ extension AppModel {
         if !back.isEmpty {
             // An Undo's thread that stays as it was goes out again.
             if let undoing { reflect(undoing, on: back) } else { putBack(back) }
-        }
-        if action != .apply(.star), action != .apply(.unstar), !changedAccounts.isEmpty {
-            badgeChanged(in: changedAccounts)
         }
         await settle(action, went: went)
         return BulkResult(action: action, went: went, failed: failed, stopped: stopped)

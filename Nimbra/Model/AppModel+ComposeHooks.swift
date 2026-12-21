@@ -162,7 +162,6 @@ extension AppModel {
             guard waitingMessages[account, default: 0] > 0 || queuedChanges[account, default: 0] > 0 else { continue }
             guard let done = await engineWakingNetwork(for: account, work: { try $0.catchUp(accountId: account) }) else { continue }
             reached(account)
-            if done.changes > 0 { badgeChanged(in: [account]) }
             await loadPendingWork(account)
             if phase == .signedIn, done.done || done.sent > 0 || !done.movedToDrafts.isEmpty {
                 show(Toast(icon: .send, text: Self.backOnline(done), duration: Toast.telling))

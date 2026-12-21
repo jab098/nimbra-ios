@@ -38,17 +38,9 @@ extension AppModel {
 
     /// Going to the background: the badge, the returns and the next refresh asked for.
     func enteredBackground() async {
-        await updateBadgeInBackground()
+        await updateBadge()
         await scheduleSnoozeReturns()
         await scheduleBackgroundRefresh()
-    }
-
-    /// Leave time for the snooze schedule and disk flush even if a count request stalls.
-    func updateBadgeInBackground() async {
-        let badge = Task { await updateBadge() }
-        if await Self.finishes(badge, within: .seconds(5)) == false {
-            badgeUpdateTask?.cancel()
-        }
     }
 
     /// A background refresh: snoozes due, new mail, the outbox and send later, within
@@ -78,16 +70,9 @@ extension AppModel {
             guard !Task.isCancelled else { return }
             // MARK: Push: renewed when due.
             await syncPush()
-            guard !Task.isCancelled else { return }
-            await updateBadge()
         }
         let finished = await Self.finishes(work, within: budget)
-        if !finished {
-            badgeUpdateTask?.cancel()
-            // Counts from a completed mailbox check still belong on the icon even if
-            // unrelated work (outbox, push renewal) used the rest of the budget.
-            if badgeUpdateTask == nil, badgeRefreshAccounts.isEmpty { await publishCachedBadge() }
-        }
+        await updateBadge()
         await scheduleSnoozeReturns()
         await flush()
         await scheduleBackgroundRefresh()

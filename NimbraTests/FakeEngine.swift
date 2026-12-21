@@ -103,14 +103,6 @@ nonisolated final class FakeEngine: MailEngine {
         /// What `checkForChanges` answers, by account; the cursor it is given is recorded.
         var changes: [String: SyncResult] = [:]
         var badge: UInt32 = 0
-        /// The inbox counts kept by the engine, and what an inbox refresh will count next.
-        var badgeInboxes: [String: UInt32] = [:]
-        var badgeInboxAfterRefresh: [String: UInt32] = [:]
-        var missingInboxCounts: Set<String> = []
-        var staleInboxCounts: Set<String> = []
-        var unavailableBadgeAccounts: Set<String> = []
-        var activeMailboxRefreshes: [String: Int] = [:]
-        var peakMailboxRefreshes: [String: Int] = [:]
         /// What `countUnreadElsewhere` answers, by account; `badgeCount` adds what it last
         /// answered while Preferences count all folders.
         var elsewhere: [String: UInt32] = [:]
@@ -464,24 +456,13 @@ nonisolated final class FakeEngine: MailEngine {
 
     func refreshMailbox(accountId: String, mailbox: Mailbox) throws -> ThreadPage {
         let key = ListingKey(account: accountId, mailbox: mailbox)
-        let (gate, started) = state.withLock { state in
-            state.activeMailboxRefreshes[accountId, default: 0] += 1
-            state.peakMailboxRefreshes[accountId] = max(state.peakMailboxRefreshes[accountId, default: 0], state.activeMailboxRefreshes[accountId, default: 0])
-            return (state.refreshGate, state.refreshStarted)
-        }
-        defer { state.withLock { $0.activeMailboxRefreshes[accountId, default: 0] -= 1 } }
+        let (gate, started) = state.withLock { ($0.refreshGate, $0.refreshStarted) }
         started?.yield(accountId)
         gate?.wait()
         try record("refresh \(accountId)", "refreshMailbox")
-        if state.withLock({ $0.unavailableBadgeAccounts.contains(accountId) }) { throw NimbraError.Offline }
         return state.withLock { state in
             let page = state.fresh[key] ?? ThreadPage(threads: state.cached[key] ?? [], nextPage: nil)
             state.cached[key] = page.threads
-            if mailbox == .inbox, let count = state.badgeInboxAfterRefresh[accountId] {
-                if !state.missingInboxCounts.contains(accountId), !state.staleInboxCounts.contains(accountId) {
-                    state.badgeInboxes[accountId] = count
-                }
-            }
             return page
         }
     }
@@ -499,27 +480,13 @@ nonisolated final class FakeEngine: MailEngine {
     }
 
     func cachedCounts(accountId: String) throws -> [LabelCount] {
-        state.withLock { state in
-            var counts = state.counts[accountId] ?? []
-            if let count = state.badgeInboxes[accountId] {
-                counts.removeAll { $0.labelId == "INBOX" }
-                counts.append(LabelCount(labelId: "INBOX", unread: count, total: count))
-            }
-            return counts
-        }
+        state.withLock { $0.counts[accountId] ?? [] }
     }
 
     func counts(accountId: String, labelIds: [String]) throws -> [LabelCount] {
         try record("counts \(accountId)", "counts")
         state.withLock { $0.countsAsked = labelIds }
-        var counts = try cachedCounts(accountId: accountId)
-        let (missing, live) = state.withLock { ($0.missingInboxCounts.contains(accountId), $0.badgeInboxAfterRefresh[accountId]) }
-        if missing { return counts.filter { $0.labelId != "INBOX" } }
-        if let live {
-            counts.removeAll { $0.labelId == "INBOX" }
-            counts.append(LabelCount(labelId: "INBOX", unread: live, total: live))
-        }
-        return counts
+        return try cachedCounts(accountId: accountId)
     }
 
     func search(accountId: String, query: String, page: String?, limit: UInt32) throws -> ThreadPage {
@@ -640,10 +607,7 @@ nonisolated final class FakeEngine: MailEngine {
 
     func badgeCount() throws -> UInt32 {
         state.withLock { state in
-            guard state.preferences.badge else { return 0 }
-            let inbox = state.badgeInboxes.filter { !state.spaceBook.isMuted($0.key) }.values.reduce(0, +)
-            let elsewhere = state.countedElsewhere.filter { !state.spaceBook.isMuted($0.key) }.values.reduce(0, +)
-            return state.badge + inbox + (state.preferences.badgeAllFolders ? elsewhere : 0)
+            state.badge + (state.preferences.badgeAllFolders ? state.countedElsewhere.values.reduce(0, +) : 0)
         }
     }
 

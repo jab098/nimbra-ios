@@ -69,7 +69,7 @@ extension AppModel {
         await loadNotificationSettings()
         guard let account = pushStore.account(hint: hint, among: accounts.map(\.id)) else { return false }
         await checkForNewMail(canAsk: false, only: [account])
-        await updateBadgeInBackground()
+        await updateBadge()
         await flush()
         return true
     }

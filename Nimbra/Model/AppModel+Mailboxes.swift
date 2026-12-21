@@ -118,27 +118,6 @@ extension AppModel {
         askAttachmentFlags(key)
     }
 
-    /// Runs one account's mailbox refresh after its previous one. The engine keeps all
-    /// of that account's listings' counts in the same record, including the badge's.
-    func mailboxRefresh<T: Sendable>(for account: Account.ID, work: @escaping @Sendable (any MailEngine) throws -> T) async -> T? {
-        let previous = mailboxRefreshes[account]?.task
-        let id = UUID()
-        let job = Task {
-            await previous?.value
-            guard !Task.isCancelled else { return nil as T? }
-            return await engine(for: account, work: work)
-        }
-        mailboxRefreshes[account] = (id, Task { _ = await job.value })
-        defer {
-            if mailboxRefreshes[account]?.id == id { mailboxRefreshes[account] = nil }
-        }
-        return await withTaskCancellationHandler {
-            await job.value
-        } onCancel: {
-            job.cancel()
-        }
-    }
-
     /// Brings a mailbox up to date with the server and lists it from the device again,
     /// with the account's counts and labels. Network.
     func refresh(_ key: ListingKey) async {
@@ -154,7 +133,7 @@ extension AppModel {
         if isInbox { await checkFirstSync(key.account) }
 
         let labelIDs = countedLabels(key.account)
-        let fetched = await mailboxRefresh(for: key.account) { engine -> (ThreadPage, [NimbraCore.ThreadRow], [MailboxEntry], [LabelCount]) in
+        let fetched = await engine(for: key.account) { engine -> (ThreadPage, [NimbraCore.ThreadRow], [MailboxEntry], [LabelCount]) in
             let page: ThreadPage
             do {
                 page = try engine.refreshMailbox(accountId: key.account, mailbox: key.mailbox)
@@ -194,7 +173,7 @@ extension AppModel {
         guard let listing = listings[key], let page = listing.nextPage, !listing.isLoadingMore else { return }
         listings[key]?.isLoadingMore = true
         defer { listings[key]?.isLoadingMore = false }
-        guard let more = await mailboxRefresh(for: key.account, work: { try $0.loadMore(accountId: key.account, mailbox: key.mailbox, page: page) }) else { return }
+        guard let more = await engine(for: key.account, work: { try $0.loadMore(accountId: key.account, mailbox: key.mailbox, page: page) }) else { return }
         reached(key.account)
         let names = labelNames(key.account)
         var threads = listings[key]?.threads ?? []

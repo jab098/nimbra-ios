@@ -61,31 +61,6 @@ struct BackgroundTests {
         #expect(scheduler.asked.count == 1)
     }
 
-    @Test func aSlowBadgeCountDoesNotOutlastTheBackgroundRefreshBudget() async {
-        let engine = FakeEngine(accounts: [Fixture.gmail])
-        engine.state.withLock { $0.badgeInboxes["g1"] = 1 }
-        let app = Fixture.app(engine)
-        let notifier = app.notifier as! FakeNotifier
-        notifier.status = .allowed
-        let scheduler = app.refreshScheduler as! FakeRefreshScheduler
-        await app.start()
-        await app.loadNotificationSettings()
-        let gate = DispatchSemaphore(value: 0)
-        engine.state.withLock { $0.refreshGate = gate }
-        app.badgeChanged(in: ["g1"])
-        // Always release the background engine call, including on the old implementation.
-        let delayed = Task {
-            try? await Task.sleep(for: .seconds(1))
-            gate.signal()
-        }
-        defer { delayed.cancel(); gate.signal() }
-        let started = ContinuousClock.now
-        let finished = await app.runBackgroundRefresh(budget: .milliseconds(150))
-        #expect(!finished)
-        #expect(ContinuousClock.now - started < .milliseconds(800))
-        #expect(scheduler.asked.count == 1)
-    }
-
     @Test func aRefreshWhenClosedCatchesUpTheOutboxAndWakesRestingNetwork() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         engine.state.withLock { state in
