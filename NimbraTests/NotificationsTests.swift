@@ -267,6 +267,263 @@ struct NotificationsTests {
         #expect(notifier.badge == 7)
     }
 
+    @Test func readingAndArchivingAllSixUpdatesTheBadgeBeforeBackgrounding() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        let inbox = ListingKey(account: "i1", mailbox: .inbox)
+        let rows = (1...6).map { Fixture.row("\($0)", unread: true) }
+        engine.state.withLock {
+            $0.cached[inbox] = rows
+            $0.badgeInboxes["i1"] = 6
+            $0.markReadAfterMs = 0
+        }
+        let (app, notifier) = await signedIn(engine)
+        await app.updateBadge()
+        #expect(notifier.badge == 6)
+        #expect(notifier.delivered.isEmpty)
+        for (index, thread) in app.inboxThreads.enumerated() {
+            // The provider has the read/Done change, but badgeCount still reads the last
+            // inbox refresh, as the published engine does after a successful apply.
+            engine.state.withLock { $0.badgeInboxAfterRefresh["i1"] = UInt32(5 - index) }
+            await app.open(thread.id)
+            #expect(await app.markDoneFromThread(thread.id) != nil)
+        }
+        #expect(app.inboxThreads.isEmpty)
+        await app.enteredBackground()
+        #expect(notifier.badge == 0)
+    }
+
+    @Test func refreshingTheChangedAccountsBadgeKeepsOtherAccountsAndFiledMail() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        engine.state.withLock {
+            $0.cached[ListingKey(account: "g1", mailbox: .inbox)] = [Fixture.row("a", unread: true)]
+            $0.badgeInboxes = ["g1": 1, "i1": 3]
+            $0.preferences.badgeAllFolders = true
+            $0.countedElsewhere = ["g1": 4, "i1": 2]
+        }
+        let (app, notifier) = await signedIn(engine)
+        await app.updateBadge()
+        #expect(notifier.badge == 10)
+        let before = engine.calls.count
+        engine.state.withLock {
+            $0.badgeInboxAfterRefresh["g1"] = 0
+            $0.elsewhere["g1"] = 3
+        }
+        await app.markDone(MailThread.ID(account: "g1", thread: "a"))
+        await app.enteredBackground()
+        #expect(notifier.badge == 8)
+        let calls = Array(engine.calls.dropFirst(before))
+        #expect(calls.contains("refresh g1"))
+        #expect(calls.contains("countUnreadElsewhere g1"))
+        #expect(!calls.contains("refresh i1"))
+        #expect(!calls.contains("countUnreadElsewhere i1"))
+    }
+
+    @Test func aFailedBadgeRefreshKeepsTheLastCountAndRetries() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock {
+            $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("a", unread: true)]
+            $0.badgeInboxes["i1"] = 1
+        }
+        let (app, notifier) = await signedIn(engine)
+        await app.updateBadge()
+        engine.state.withLock { $0.badgeInboxAfterRefresh["i1"] = 0 }
+        engine.fail("refreshMailbox", with: .Offline)
+        await app.markDone(.init(account: "i1", thread: "a"))
+        // Let only the first refresh finish while the server is unreachable.
+        #expect(await eventually { app.badgeUpdateTask == nil })
+        #expect(notifier.badge == 1)
+        #expect(app.inboxThreads.isEmpty)
+        await app.enteredBackground()
+        #expect(notifier.badge == 0)
+    }
+
+    @Test func backgroundWaitsForBadgeRefreshOfASecondConfirmedAction() async throws {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock {
+            $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("a", unread: true), Fixture.row("b", unread: true)]
+            $0.badgeInboxes["i1"] = 2
+        }
+        let (app, notifier) = await signedIn(engine)
+        await app.updateBadge()
+        let gate = DispatchSemaphore(value: 0)
+        let (started, continuation) = AsyncStream<String>.makeStream()
+        defer { gate.signal(); continuation.finish() }
+        engine.state.withLock {
+            $0.refreshGate = gate
+            $0.refreshStarted = continuation
+            $0.badgeInboxAfterRefresh["i1"] = 1
+        }
+        await app.markDone(.init(account: "i1", thread: "a"))
+        var starts = started.makeAsyncIterator()
+        #expect(await starts.next() == "i1")
+        // The first count call is held, but a second Done can still complete.
+        await app.markDone(.init(account: "i1", thread: "b"))
+        #expect(app.inboxThreads.isEmpty)
+        let background = Task { await app.enteredBackground() }
+        engine.state.withLock {
+            $0.refreshGate = nil
+            $0.badgeInboxAfterRefresh["i1"] = 0
+        }
+        gate.signal()
+        await background.value
+        #expect(notifier.badge == 0)
+    }
+
+    @Test func undoAndBatchDoneBothRefreshTheBadge() async throws {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock {
+            $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("a", unread: true), Fixture.row("b", unread: true)]
+            $0.badgeInboxes["i1"] = 2
+        }
+        let (app, notifier) = await signedIn(engine)
+        await app.updateBadge()
+        let ids = app.inboxThreads.map(\.id)
+        engine.state.withLock { $0.badgeInboxAfterRefresh["i1"] = 0 }
+        let result = try #require(await app.runBulk(.apply(.done), on: ids))
+        await app.updateBadge()
+        #expect(notifier.badge == 0)
+        engine.state.withLock { $0.badgeInboxAfterRefresh["i1"] = 2 }
+        await app.undoBulk(result)
+        await app.updateBadge()
+        #expect(notifier.badge == 2)
+    }
+
+    @Test func disabledBadgeDoesNotRefreshAfterDone() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock {
+            $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("a", unread: true)]
+            $0.badgeInboxes["i1"] = 1
+            $0.preferences.badge = false
+        }
+        let (app, notifier) = await signedIn(engine)
+        let before = engine.calls.count
+        await app.markDone(.init(account: "i1", thread: "a"))
+        await app.enteredBackground()
+        #expect(notifier.badge == 0)
+        #expect(!engine.calls.dropFirst(before).contains("refresh i1"))
+    }
+
+    @Test func disablingTheBadgeDoesNotWaitForAStalledRefresh() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock { $0.badgeInboxes["i1"] = 6 }
+        let (app, notifier) = await signedIn(engine)
+        await app.updateBadge()
+        #expect(notifier.badge == 6)
+        let gate = DispatchSemaphore(value: 0)
+        let (entered, continuation) = AsyncStream<String>.makeStream()
+        defer { gate.signal(); continuation.finish() }
+        engine.state.withLock { $0.refreshGate = gate; $0.refreshStarted = continuation }
+        app.badgeChanged(in: ["i1"])
+        var starts = entered.makeAsyncIterator()
+        #expect(await starts.next() == "i1")
+        engine.state.withLock { $0.preferences.badge = false }
+        let change = Task { await app.updateBadge() }
+        #expect(await eventually({ notifier.badge == 0 }, timeout: .milliseconds(500)))
+        gate.signal()
+        await change.value
+        #expect(notifier.badge == 0)
+    }
+
+    @Test func mutingASpaceWithAnUnavailableAccountStillUpdatesTheBadge() async throws {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        engine.state.withLock { $0.badgeInboxes = ["g1": 3, "i1": 2] }
+        let (app, notifier) = await signedIn(engine)
+        let space = try #require(await app.addSpace(name: "Work", icon: nil, color: nil, moving: ["i1"], shows: false))
+        await app.updateBadge()
+        #expect(notifier.badge == 5)
+        engine.fail("refreshMailbox", with: .Offline)
+        app.badgeChanged(in: ["i1"])
+        #expect(await eventually { app.badgeUpdateTask == nil })
+        #expect(app.badgeRefreshAccounts.contains("i1"))
+        await app.muteSpace(space, muted: true)
+        #expect(notifier.badge == 3)
+    }
+
+    @Test func aMissingServerUnreadCountDoesNotClearTheBadge() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock {
+            $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("a", unread: true)]
+            $0.badgeInboxes["i1"] = 1
+        }
+        let (app, notifier) = await signedIn(engine)
+        await app.updateBadge()
+        engine.state.withLock {
+            $0.badgeInboxAfterRefresh["i1"] = 0
+            $0.missingInboxCounts = ["i1"]
+        }
+        await app.markDone(.init(account: "i1", thread: "a"))
+        await app.enteredBackground()
+        #expect(notifier.badge == 1)
+        engine.state.withLock { $0.missingInboxCounts = [] }
+        await app.updateBadge()
+        #expect(notifier.badge == 0)
+    }
+
+    @Test func liveInboxCountUpdatesTheBadgeWhenTheStoredCountLags() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        engine.state.withLock {
+            $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("a", unread: true)]
+            $0.badgeInboxes["i1"] = 1
+        }
+        let (app, notifier) = await signedIn(engine)
+        await app.updateBadge()
+        engine.state.withLock { $0.badgeInboxAfterRefresh["i1"] = 0; $0.staleInboxCounts = ["i1"] }
+        await app.markDone(.init(account: "i1", thread: "a"))
+        await app.updateBadge()
+        #expect(notifier.badge == 0)
+        #expect(app.badgeRefreshAccounts.contains("i1"))
+        engine.state.withLock { $0.staleInboxCounts = [] }
+        await app.updateBadge()
+        #expect(notifier.badge == 0)
+        #expect(app.badgeInboxOverrides.isEmpty)
+    }
+
+    @Test func oneUnavailableAccountDoesNotFreezeAnotherAccountsBadge() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        engine.state.withLock { $0.badgeInboxes = ["g1": 3, "i1": 2] }
+        let (app, notifier) = await signedIn(engine)
+        await app.updateBadge()
+        #expect(notifier.badge == 5)
+        engine.state.withLock {
+            $0.unavailableBadgeAccounts = ["g1"]
+            $0.badgeInboxAfterRefresh["i1"] = 0
+        }
+        app.badgeChanged(in: ["g1", "i1"])
+        await app.updateBadge()
+        #expect(notifier.badge == 3)
+        #expect(app.badgeRefreshAccounts == ["g1"])
+    }
+
+    @Test func theBadgeRefreshWaitsForAMailboxRefreshAlreadyInFlight() async {
+        let engine = FakeEngine(accounts: [Fixture.imap])
+        let key = ListingKey(account: "i1", mailbox: .inbox)
+        engine.state.withLock {
+            $0.cached[key] = [Fixture.row("a", unread: true)]
+            $0.badgeInboxes["i1"] = 1
+        }
+        let (app, notifier) = await signedIn(engine)
+        await app.updateBadge()
+        let gate = DispatchSemaphore(value: 0)
+        let (started, continuation) = AsyncStream<String>.makeStream()
+        defer { gate.signal(); gate.signal(); continuation.finish() }
+        engine.state.withLock { $0.refreshGate = gate; $0.refreshStarted = continuation }
+        let ordinary = Task { await app.refresh(key) }
+        var starts = started.makeAsyncIterator()
+        #expect(await starts.next() == "i1")
+        await app.markDone(.init(account: "i1", thread: "a"))
+        // The existing listing is already in flight. The badge must not begin a second
+        // engine refresh of the same account's store while it is held.
+        let overlapped = await eventually({ engine.state.withLock { $0.peakMailboxRefreshes["i1", default: 0] > 1 } }, timeout: .milliseconds(100))
+        #expect(!overlapped)
+        engine.state.withLock { $0.refreshGate = nil; $0.badgeInboxAfterRefresh["i1"] = 0 }
+        gate.signal()
+        if overlapped { gate.signal() }
+        await ordinary.value
+        await app.updateBadge()
+        #expect(notifier.badge == 0)
+        #expect(engine.state.withLock { $0.peakMailboxRefreshes["i1"] } == 1)
+    }
+
     @Test func doneFromANotificationWakesWhatIsDueThenArchives() async {
         let engine = FakeEngine(accounts: [Fixture.imap])
         engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .inbox)] = [Fixture.row("a"), Fixture.row("b")] }

@@ -74,7 +74,7 @@ extension AppModel {
     /// scheduled returns follow them.
     /// `renewingPush`: accounts whose push is registered again (Notify about changed).
     func notificationPreferencesChanged(renewingPush: Set<Account.ID> = []) async {
-        await updateBadge()
+        await badgePreferencesChanged()
         await scheduleSnoozeReturns()
         // MARK: Push: notifications off stops every account's push.
         await syncPush(renewing: renewingPush)
@@ -221,7 +221,7 @@ extension AppModel {
     // MARK: Read
 
     /// Takes the notifications of `threads` out of Notification Center (read, Done or moved
-    /// here), the pushes' as well as the app's own, and sets the badge again.
+    /// here), the pushes' as well as the app's own.
     func withdrawNotifications(of threads: Set<MailThread.ID>) async {
         let gone = await notifier.delivered().filter { note in
             guard let about = MailNotification.parse(note.id), let thread = about.thread else { return false }
@@ -229,7 +229,6 @@ extension AppModel {
         }
         guard !gone.isEmpty else { return }
         notifier.withdraw(pending: [], delivered: gone.map(\.identifier))
-        await updateBadge()
     }
 
     /// Takes away the new mail notifications of threads read elsewhere (another device,
@@ -311,13 +310,133 @@ extension AppModel {
     /// own folders and labels outside the inbox, kept by the engine for `badgeCount`. A
     /// failure keeps the last count. Network.
     func countUnreadElsewhere(_ account: Account.ID) async {
-        _ = await engine(for: account) { try $0.countUnreadElsewhere(accountId: account) }
+        _ = await mailboxRefresh(for: account) { try $0.countUnreadElsewhere(accountId: account) }
+    }
+
+    /// A successful change can make the engine's last-counted unread number stale.
+    /// Ask that inbox again without replacing the visible listings or delaying the action.
+    func badgeChanged(in accounts: Set<Account.ID>) {
+        badgeRefreshAccounts.formUnion(accounts)
+        if !Task.isCancelled { startBadgeUpdate() }
     }
 
     /// The app icon's number from the engine: unread in every inbox, 0 when it is off.
+    /// Going to the background also waits for the badge refresh a successful action began.
     func updateBadge() async {
-        guard notificationPermission == .allowed, let count = await engine(work: { try $0.badgeCount() }) else { return }
-        await notifier.setBadge(Int(count))
+        guard notificationPermission == .allowed, !Task.isCancelled else { return }
+        // Switching the badge off must not wait on a network request already in flight.
+        if await engine(work: { $0.preferences().badge }) == false {
+            badgeUpdateTask?.cancel()
+            await notifier.setBadge(0)
+            return
+        }
+        guard let task = startBadgeUpdate() else { return }
+        await task.value
+        // A background budget may have expired while another caller wanted the badge.
+        if task.isCancelled, !Task.isCancelled { await startBadgeUpdate()?.value }
+    }
+
+    @discardableResult
+    private func startBadgeUpdate() -> Task<Void, Never>? {
+        guard notificationPermission == .allowed else { return nil }
+        badgeUpdateRequested = true
+        if let badgeUpdateTask { return badgeUpdateTask }
+        let task = Task {
+            defer { badgeUpdateTask = nil }
+            while badgeUpdateRequested, !Task.isCancelled {
+                badgeUpdateRequested = false
+                let changed = badgeRefreshAccounts.intersection(accounts.map(\.id))
+                badgeRefreshAccounts.removeAll()
+                guard let preferences = await engine(work: { $0.preferences() }) else {
+                    badgeRefreshAccounts.formUnion(changed)
+                    continue
+                }
+                var retry = Set<Account.ID>()
+                if preferences.badge {
+                    for account in changed {
+                        if Task.isCancelled { break }
+                        if isSpaceMuted(account) {
+                            retry.insert(account)
+                            continue
+                        }
+                        let current = await mailboxRefresh(for: account) { engine -> (stored: UInt32?, live: UInt32?, previous: UInt32?, elsewhere: Bool) in
+                            func stored() throws -> UInt32? {
+                                try engine.cachedCounts(accountId: account).first { $0.labelId == "INBOX" }?.unread
+                            }
+                            let previous = try stored()
+                            do {
+                                _ = try engine.refreshMailbox(accountId: account, mailbox: .inbox)
+                            } catch NimbraError.HistoryExpired {
+                                _ = try engine.refreshMailbox(accountId: account, mailbox: .inbox)
+                            }
+                            let kept = try stored()
+                            // A successful listing can keep old counts when counting fails.
+                            // Verify against the provider; if the cache lags, the live count
+                            // can still be used for this account's contribution to the badge.
+                            let live = try? engine.counts(accountId: account, labelIds: ["INBOX"]).first { $0.labelId == "INBOX" }?.unread
+                            let elsewhere = !preferences.badgeAllFolders || (try? engine.countUnreadElsewhere(accountId: account)) != nil
+                            return (kept, live, previous, elsewhere)
+                        }
+                        guard let current else {
+                            retry.insert(account)
+                            continue
+                        }
+                        if let live = current.live {
+                            badgeInboxOverrides[account] = live == current.stored ? nil : live
+                        } else if current.stored == nil, badgeInboxOverrides[account] == nil {
+                            badgeInboxOverrides[account] = current.previous
+                        }
+                        if current.live == nil || current.live != current.stored || !current.elsewhere {
+                            retry.insert(account)
+                        }
+                    }
+                } else {
+                    // If the badge is switched back on, these changes still need counting.
+                    retry = changed
+                }
+                if Task.isCancelled {
+                    badgeRefreshAccounts.formUnion(changed)
+                    break
+                }
+                // An unavailable count keeps that account's last contribution and
+                // stays pending until another action or refresh asks for the badge.
+                badgeRefreshAccounts.formUnion(retry)
+                await publishCachedBadge()
+            }
+        }
+        badgeUpdateTask = task
+        return task
+    }
+
+    /// Settings and Space mutes take effect without waiting for a provider's counts.
+    func badgePreferencesChanged() async {
+        guard notificationPermission == .allowed else { return }
+        if await engine(work: { $0.preferences().badge }) == false {
+            await updateBadge()
+        } else {
+            await publishCachedBadge(forPreferences: true)
+            startBadgeUpdate()
+        }
+    }
+
+    /// The engine's stored aggregate, with any verified inbox counts whose metadata
+    /// has yet to catch up. The engine still accounts for Spaces and filed mail.
+    func publishCachedBadge(forPreferences: Bool = false) async {
+        guard notificationPermission == .allowed, !Task.isCancelled else { return }
+        let visible = Set(accounts.map(\.id).filter { !isSpaceMuted($0) })
+        let overrides = badgeInboxOverrides.filter { visible.contains($0.key) }
+        guard let count = await engine(work: { engine -> Int in
+            guard engine.preferences().badge else { return 0 }
+            var count = Int(try engine.badgeCount())
+            for (account, live) in overrides {
+                // An account whose store cannot be opened does not contribute to badgeCount.
+                guard let counts = try? engine.cachedCounts(accountId: account) else { continue }
+                let kept = counts.first { $0.labelId == "INBOX" }?.unread ?? 0
+                count += Int(live) - Int(kept)
+            }
+            return max(0, count)
+        }), !Task.isCancelled, forPreferences || !badgeUpdateRequested else { return }
+        await notifier.setBadge(count)
     }
 
     // MARK: Answers
@@ -347,7 +466,8 @@ extension AppModel {
             guard outcome != nil else { return }
             if change == .markRead { update(threadID) { $0.isUnread = false } } else { remove(threadID) }
             notifier.withdraw(pending: [], delivered: Array(Set([id, delivered ?? id])))
-            await updateBadge()
+            if outcome == .done { badgeChanged(in: [about.account]) }
+            await updateBadgeInBackground()
             await flush()
         default:
             // MARK: Spaces: a thread of another Space's account opens in its Space.

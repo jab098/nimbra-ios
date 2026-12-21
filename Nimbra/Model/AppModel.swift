@@ -71,6 +71,8 @@ final class AppModel {
     @ObservationIgnored var isPlaceRestored = false
     /// The listings loaded so far, by account and mailbox.
     var listings: [ListingKey: Listing] = [:]
+    /// Mailbox refreshes for one account update the same stored count metadata.
+    @ObservationIgnored var mailboxRefreshes: [Account.ID: (id: UUID, task: Task<Void, Never>)] = [:]
     /// Threads that left a listing here and are kept out of what it brings back, until
     /// the server's listing agrees (`AppModel+Left`).
     @ObservationIgnored var left: [LeftListing] = []
@@ -311,6 +313,13 @@ final class AppModel {
     @ObservationIgnored var deviceDefaults = UserDefaults.standard
     /// A check for new mail is running: another one would notify twice.
     @ObservationIgnored var isCheckingMail = false
+    /// Accounts whose successful actions need the engine's stored badge counts refreshed.
+    @ObservationIgnored var badgeRefreshAccounts: Set<Account.ID> = []
+    /// A verified inbox count while the engine's listing metadata is catching up.
+    @ObservationIgnored var badgeInboxOverrides: [Account.ID: UInt32] = [:]
+    /// Serializes badge writes and coalesces changes made while the engine is busy.
+    @ObservationIgnored var badgeUpdateTask: Task<Void, Never>?
+    @ObservationIgnored var badgeUpdateRequested = false
     /// When each account's inbox was last brought up to date (its start): what it lists as
     /// read is the truth for notifications shown before then (`withdrawReadNotifications`).
     @ObservationIgnored var inboxCurrentSince: [Account.ID: Date] = [:]

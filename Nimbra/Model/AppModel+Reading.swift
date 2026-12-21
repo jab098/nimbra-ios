@@ -352,7 +352,10 @@ extension AppModel {
         // Offline: it waits on the device and is made once the server can be reached.
         case .queued: isOffline = true
         }
-        if outcome == .done { await loadCachedCounts(id.account) }
+        if outcome == .done {
+            badgeChanged(in: [id.account])
+            await loadCachedCounts(id.account)
+        }
         guard let inverse = undoAction(action: action) else { return nil }
         let removal = Removal(id: id, inverse: inverse, places: places)
         let message = from == .trash ? String(localized: "Restored") : String(localized: "Moved to inbox")

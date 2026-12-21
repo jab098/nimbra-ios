@@ -343,7 +343,7 @@ extension AppModel {
     /// The Spaces' mutes or members changed: the badge leaves muted Spaces out, and the
     /// snoozes' returns and the push snapshot follow (`isQuiet`).
     func spaceMutesChanged() async {
-        await updateBadge()
+        await badgePreferencesChanged()
         await scheduleSnoozeReturns()
         await writePushSnapshot()
     }

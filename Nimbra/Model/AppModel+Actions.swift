@@ -59,6 +59,9 @@ extension AppModel {
         // Offline: it waits on the device and is made once the server can be reached.
         case .queued: isOffline = true
         }
+        if outcome == .done, action != .star, action != .unstar {
+            badgeChanged(in: [id.account])
+        }
         // The counts follow the server's; queued offline, they catch up on the next refresh.
         if outcome == .done, action == .markRead || action == .markUnread || removes {
             await loadCachedCounts(id.account)
