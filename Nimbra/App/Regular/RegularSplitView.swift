@@ -24,7 +24,7 @@ struct RegularSplitView: View {
     @Binding var navigation: MailboxNavigation
     /// The first thread shown automatically beside a list, before the user opens one.
     @State private var previewThread: MailThread.ID?
-    @State private var isThreadFullScreen = RegularSplitView.fullScreenAtLaunch
+    @State private var wantsThreadFullScreen = RegularSplitView.fullScreenAtLaunch
     /// The width the columns share, once measured.
     @State private var widths: RegularColumnWidths?
 
@@ -38,6 +38,10 @@ struct RegularSplitView: View {
             previewThread = nil
         }
     }
+
+    /// Fullscreen only while there is a thread to show. The list is available even
+    /// on the update that clears the selection, before the change handler runs.
+    private var isThreadFullScreen: Bool { wantsThreadFullScreen && selection.wrappedValue != nil }
 
     var body: some View {
         Group {
@@ -74,6 +78,9 @@ struct RegularSplitView: View {
                 navigation.readerThread = nil
             }
             if previewThread.map({ !ids.contains($0) }) ?? true { previewThread = ids.first }
+        }
+        .onChange(of: selection.wrappedValue) { _, selected in
+            if selected == nil, wantsThreadFullScreen { setFullScreen(false) }
         }
         .onChange(of: list) { _, _ in
             app.inboxMergesAccounts = false
@@ -258,7 +265,7 @@ struct RegularSplitView: View {
     private func setFullScreen(_ fullScreen: Bool) {
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth) {
             if fullScreen { navigation.readerThread = selection.wrappedValue }
-            isThreadFullScreen = fullScreen
+            wantsThreadFullScreen = fullScreen
             floatsSidebar = false
             // Back from the thread on its own: every column again.
             if !fullScreen, canDockSidebar { showsSidebar = true }

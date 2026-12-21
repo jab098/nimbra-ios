@@ -13,6 +13,7 @@ import SwiftUI
 /// thread's side lists the chosen mailbox.
 struct DuoSplitView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The window's size, safe areas included.
     @State private var window: CGSize?
     @Binding var navigation: MailboxNavigation
@@ -36,9 +37,13 @@ struct DuoSplitView: View {
             navigation.inboxThread = notified.id
             app.notifiedThread = nil
         }
-        // Done, trashed or snoozed: the thread has left the inbox, and its side empties.
+        // Done, trashed or snoozed: the thread has left the inbox. Bring the list
+        // and its Undo toast back if the thread was on its own.
         .onChange(of: navigation.inboxThread.flatMap { app.thread($0) } == nil) { _, isGone in
-            if isGone { navigation.inboxThread = nil }
+            if isGone {
+                if !showsList { setList(shown: true) }
+                navigation.inboxThread = nil
+            }
         }
     }
 
@@ -207,7 +212,7 @@ struct DuoSplitView: View {
     /// Hides the list for the thread alone, or brings it back.
     private var sidebarButton: some View {
         Button {
-            withAnimation(.smooth) { showsList.toggle() }
+            setList(shown: !showsList)
         } label: {
             Label {
                 Text(showsList ? "Hide list" : "Show list")
@@ -215,6 +220,10 @@ struct DuoSplitView: View {
                 Icon(.sidebar)
             }
         }
+    }
+
+    private func setList(shown: Bool) {
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth) { showsList = shown }
     }
 }
 
