@@ -28,6 +28,8 @@ nonisolated struct RegularColumnWidths: Equatable, Sendable {
     /// The width inside the safe area.
     let available: CGFloat
     let isLandscape: Bool
+    var leadingInset: CGFloat = 0
+    var trailingInset: CGFloat = 0
 
     /// Whether the sidebar can sit beside the list; otherwise it floats over the columns.
     var canDockSidebar: Bool {
@@ -38,5 +40,18 @@ nonisolated struct RegularColumnWidths: Equatable, Sendable {
     /// The list column's width: its own, unless that would leave the thread the smaller part.
     var list: CGFloat {
         min(available, Self.listWidth, max(Self.minimumListWidth, (available * Self.listShare).rounded()))
+    }
+    /// The toast uses the reader while the columns are present, the artwork's centre when
+    /// the whole Inbox is empty, and the safe area's centre (where the full-screen reader and
+    /// its actions are) when the thread is on its own.
+    func toastAlignment(sidebarDocked: Bool, inboxZero: Bool, fullScreen: Bool) -> ToastAlignment {
+        if fullScreen { return ToastAlignment() }
+        if isLandscape, !inboxZero {
+            return ToastAlignment(shift: (sidebarDocked ? Self.sidebarWidth + Self.sidebarInset : 0) + list + Self.separatorWidth)
+        }
+        return .window(
+            leadingInset: leadingInset, trailingInset: trailingInset,
+            coveredLeading: inboxZero && sidebarDocked ? Self.sidebarWidth + 16 : 0
+        )
     }
 }

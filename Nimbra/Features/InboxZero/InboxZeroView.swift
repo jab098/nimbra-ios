@@ -17,6 +17,8 @@ struct InboxZeroView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(InboxZeroLook.key) private var look = InboxZeroLook.byDefault
     @State private var arrived = false
+    @Environment(\.inboxZeroToastTop) private var toastTop
+    @State private var lineHeight: CGFloat = 0
     /// What covers the screen's leading side (the iPad's sidebar): the words center on the
     /// rest.
     var leadingInset: CGFloat = 0
@@ -32,25 +34,28 @@ struct InboxZeroView: View {
                 // The day's line (`DailyLine`), a new one each day as on the Mac.
                 let day = DailyLine.line(for: minute.date)
                 let place = Placement(size: proxy.size, leadingInset: leadingInset, layout: layout)
+                let clearance = toastTop.map { max(0, place.lineY + lineHeight / 2 + 12 - ($0 - proxy.frame(in: .global).minY)) } ?? 0
                 let sky = Daylight.place(at: minute.date)
                 let night = look.starlight(sky.body, height: sky.height)
                 ZStack {
                     Color.bgList
-                    InboxZeroSky(artwork: place.aurora, horizon: place.horizon, night: night)
+                    InboxZeroSky(artwork: place.aurora, horizon: place.shifted(up: clearance).horizon, night: night)
                         .opacity(arrived ? 1 : 0)
                     // Now and then a star falls, and the stars glint (`NightSky`), as on the Mac.
                     NightSky(artwork: place.aurora, night: night)
                     .opacity(arrived ? 1 : 0)
-                    headline(sky, place: place)
+                    headline(sky, place: place.shifted(up: clearance))
                     dayLine(day)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 20)
                         .accessibilityElement(children: .combine)
                         .frame(maxWidth: place.textWidth)
-                        .position(x: place.centerX, y: place.lineY)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { lineHeight = $0 }
+                        .position(x: place.centerX, y: place.lineY - clearance)
                         .offset(y: arrived || reduceMotion ? 0 : 8)
                         .opacity(arrived ? 1 : 0)
                 }
+                .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: clearance)
             }
         }
         .ignoresSafeArea()
@@ -182,6 +187,16 @@ struct InboxZeroView: View {
                 lineY = Self.belowHorizon(horizon, height: height)
                 horizonY = horizon?.midY ?? lineY - 48
             }
+        }
+
+        /// Lift the artwork's foreground together when a toast needs the space below it.
+        func shifted(up amount: CGFloat) -> Self {
+            var place = self
+            place.heroY -= amount
+            place.lineY -= amount
+            place.horizonY -= amount
+            place.horizon = horizon?.offsetBy(dx: 0, dy: -amount)
+            return place
         }
 
         /// The iPad's day's line: under the horizon, in the middle of the ground below it (a

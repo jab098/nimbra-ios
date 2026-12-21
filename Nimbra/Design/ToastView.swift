@@ -11,70 +11,126 @@ struct ToastView: View {
     let toast: Toast
     /// Under it: the gap above the tab bar, or none over a bar that sets its own spacing.
     var bottomGap = ToastView.gapAboveBar
+    var maxWidth: CGFloat? = nil
     let act: (Toast.Action) -> Void
 
+    @Environment(\.toastAlignment) private var alignment
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
+        let shape = dynamicTypeSize.isAccessibilitySize
+            ? AnyShape(RoundedRectangle(cornerRadius: 28))
+            : AnyShape(Capsule())
+        content
+            .padding(.leading, 18)
+            .padding(.trailing, toast.action == nil && toast.cancel == nil ? 18 : 6)
+            .padding(.vertical, 6)
+            .frame(minHeight: 56)
+            .overlay(alignment: .bottom) {
+                if let countdown = toast.countdown {
+                    CountdownBar(window: countdown)
+                }
+            }
+            .clipShape(shape)
+            .glassEffect(.regular.tint(Color.surfaceRaised), in: shape)
+            .overlay {
+                if dynamicTypeSize.isAccessibilitySize {
+                    RoundedRectangle(cornerRadius: 28).strokeBorder(Color.borderSubtle)
+                } else {
+                    Capsule().strokeBorder(Color.borderSubtle)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, bottomGap)
+            .accessibilityElement(children: .contain)
+            .frame(maxWidth: maxWidth)
+            .padding(.leading, alignment.leading)
+            .padding(.trailing, alignment.trailing)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                row.fixedSize(horizontal: true, vertical: false)
+                VStack(spacing: 8) {
+                    HStack(spacing: 10) { icon; message }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) { actions }
+                            .fixedSize(horizontal: true, vertical: false)
+                        VStack(spacing: 4) { actions }
+                    }
+                }
+                .padding(.trailing, 12)
+                .padding(.vertical, 6)
+            }
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
         HStack(spacing: 10) {
-            if let progress = toast.progress {
-                // An action on many conversations, going out: how much has.
-                ProgressRing(progress: progress, size: 18)
-            } else {
-                Icon(toast.icon, size: 18)
-                    .foregroundStyle(toast.icon == .wifiOff ? Color.accentAmber : Color.textSecondary)
-            }
-            Text(verbatim: toast.text)
-                .nimbraText(.subheadMedium)
-                .foregroundStyle(Color.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
+            icon
+            message
                 .padding(.vertical, 12)
-            // Cancel, quieter than Undo beside it (Figma: Action queue · Toast).
-            if let cancel = toast.cancel {
-                Button {
-                    act(cancel)
-                } label: {
-                    Text(cancel.title)
-                        .nimbraText(.subheadMedium)
-                        .fixedSize()
-                        .foregroundStyle(Color.textSecondary)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .layoutPriority(1)
-            }
-            if let action = toast.action {
-                Button {
-                    act(action)
-                } label: {
-                    Text(action.title)
-                        .nimbraText(.subheadMedium)
-                        .fixedSize()
-                        .foregroundStyle(Color.accent)
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 44)
-                        .background(Color.surfaceSelected, in: .capsule)
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .layoutPriority(1)
-            }
+            actions
         }
-        .padding(.leading, 18)
-        .padding(.trailing, toast.action == nil && toast.cancel == nil ? 18 : 6)
-        .padding(.vertical, 6)
-        .frame(minHeight: 56)
-        .overlay(alignment: .bottom) {
-            if let countdown = toast.countdown {
-                CountdownBar(window: countdown)
-            }
+    }
+
+    @ViewBuilder
+    private var icon: some View {
+        if let progress = toast.progress {
+            // An action on many conversations, going out: how much has.
+            ProgressRing(progress: progress, size: 18)
+        } else {
+            Icon(toast.icon, size: 18)
+                .foregroundStyle(toast.icon == .wifiOff ? Color.accentAmber : Color.textSecondary)
         }
-        .clipShape(.capsule)
-        .glassEffect(.regular.tint(Color.surfaceRaised), in: .capsule)
-        .overlay(Capsule().strokeBorder(Color.borderSubtle))
-        .padding(.horizontal, 20)
-        .padding(.bottom, bottomGap)
-        .accessibilityElement(children: .contain)
+    }
+
+    private var message: some View {
+        Text(verbatim: toast.text)
+            .nimbraText(.subheadMedium)
+            .foregroundStyle(Color.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+            .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .center : .leading)
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        // Cancel, quieter than Undo beside it (Figma: Action queue · Toast).
+        if let cancel = toast.cancel {
+            Button {
+                act(cancel)
+            } label: {
+                Text(cancel.title)
+                    .nimbraText(.subheadMedium)
+                    .fixedSize()
+                    .foregroundStyle(Color.textSecondary)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .layoutPriority(1)
+        }
+        if let action = toast.action {
+            Button {
+                act(action)
+            } label: {
+                Text(action.title)
+                    .nimbraText(.subheadMedium)
+                    .fixedSize()
+                    .foregroundStyle(Color.accent)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 44)
+                    .background(Color.surfaceSelected, in: .capsule)
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .layoutPriority(1)
+        }
     }
 }
 
