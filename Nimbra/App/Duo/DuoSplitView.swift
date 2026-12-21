@@ -144,8 +144,8 @@ struct DuoSplitView: View {
     private func column(_ tab: AppTab, sky: DuoSky) -> some View {
         switch tab {
         case .inbox:
-            // Only the title over the sky once the whole Inbox is empty (07 · Inbox zero ·
-            // Open); an empty category keeps its chips, to go back to the others.
+            // The bare Inbox zero has no account or chips; an empty category keeps its
+            // chips, to go back to the others.
             DuoInboxColumn(selection: $navigation.inboxThread, showsChips: true, sky: sky.at(.zero))
                 .environment(\.inboxZeroIsBare, true)
         case .mailboxes:

@@ -50,12 +50,13 @@ extension EnvironmentValues {
     /// Narrow, the title sits beside the account rather than centred (under 340 pt: an
     /// iPhone Duo's Split View half in portrait, its open portrait's list).
     @Entry var inboxHeaderTitleLeads = false
-    /// The whole Inbox empty, the screen keeps only its title over the sky: no account,
-    /// Search, More or chips (07 · Inbox zero on the iPhone Duo, cover and open). The
-    /// iPhone keeps them.
+    /// A whole empty Inbox on the Duo has no account or chips over the sky.
+    /// The layout supplies its Search and More controls.
     @Entry var inboxZeroIsBare = false
     /// The Duo cover and open landscape reader use the system's vertical toolbar items.
     @Entry var usesDuoSideReaderToolbar = false
+    /// The unfolded Duo keeps Search and More in the Inbox column, even when empty.
+    @Entry var showsDuoInboxListActions = false
     /// A stack drawing its threads' subject over the system bar (`BarSubjectRow`), for the
     /// animation the bar's own title has not.
     @Entry var barSubject: BarSubject?
@@ -345,6 +346,8 @@ private struct EmptyPrincipal: ToolbarContent {
 /// page's and the title blurs out or in; with Reduce Motion they crossfade.
 struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListSecond: View>: View {
     let header: InboxHeader
+    /// The list uses the Duo cover's native side toolbar for Search and More.
+    var listActionsOnSide = false
     let back: () -> Void
     @ViewBuilder var listLeading: ListLeading
     @ViewBuilder var listTitle: ListTitle
@@ -357,6 +360,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
     @Environment(\.inboxHeaderHidesAccount) private var hidesAccount
     @Environment(\.inboxHeaderTitleLeads) private var titleLeads
     @Environment(\.inboxZeroIsBare) private var zeroIsBare
+    @Environment(\.showsDuoInboxListActions) private var showsDuoInboxListActions
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -375,9 +379,13 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         .accessibilityElement(children: .contain)
     }
 
-    /// The title alone over a bare Inbox zero (07 · Inbox zero on the iPhone Duo).
+    /// Whether the original header would show only the title at bare Inbox zero.
     private var titleOnly: Bool {
         zeroIsBare && header.shown == .list && app.isWholeInboxZero
+    }
+
+    private var hidesListActions: Bool {
+        (titleOnly && !showsDuoInboxListActions) || (listActionsOnSide && header.shown == .list)
     }
 
     @ViewBuilder
@@ -385,13 +393,24 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         if header.reservesSpace, dynamicTypeSize.isAccessibilitySize, header.shown == .list {
             // Give the title and date the column's full width at accessibility sizes.
             VStack(spacing: FloatingChrome.titleGap) {
-                if !titleOnly { controls }
+                if !titleOnly || showsDuoInboxListActions { controls }
                 title.frame(maxWidth: .infinity)
+            }
+        } else if showsDuoInboxListActions && isNarrow && header.shown == .list {
+            HStack(spacing: FloatingChrome.itemGap) {
+                if !hidesAccount && !titleOnly {
+                    slot { leading }
+                }
+                title.frame(maxWidth: .infinity, alignment: .leading)
+                slot { first }
+                slot { second }
             }
         } else {
             ZStack {
                 controls
-                if isNarrow && titleLeads {
+                if listActionsOnSide && header.shown == .list {
+                    title.padding(.horizontal, FloatingChrome.itemSize + FloatingChrome.titleGap)
+                } else if isNarrow && titleLeads {
                     // Beside the account, as there is no room to centre it.
                     title
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -418,15 +437,15 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
                 slot { leading }
             }
             Spacer(minLength: 0)
-            if titleOnly {
+            if hidesListActions {
                 placeholder
             } else {
                 slot { first }
             }
-            // Narrow, the Inbox leaves out More (a thread keeps its own).
-            if titleOnly {
+            // A narrow phone's Inbox leaves out More; the unfolded Duo keeps it.
+            if hidesListActions {
                 placeholder
-            } else if !(isNarrow && header.shown == .list) {
+            } else if showsDuoInboxListActions || !(isNarrow && header.shown == .list) {
                 slot { second }
             }
         }

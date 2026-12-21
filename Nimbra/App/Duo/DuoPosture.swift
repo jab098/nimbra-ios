@@ -19,6 +19,11 @@ nonisolated enum DuoPosture: Equatable, Sendable {
         isPhone && AppLayout(width: window.width) == .duo && DuoPosture(window: window) == .portrait
     }
 
+    /// Both dimensions of the Duo's unfolded screen are wider than a regular phone.
+    static func isUnfoldedPhone(window: CGSize, isPhone: Bool) -> Bool {
+        isPhone && min(window.width, window.height) >= minWidth
+    }
+
     /// The cover and the unfolded landscape display reserve horizontal space for system bars.
     static func usesVerticalReaderToolbar(window: CGSize, sideInset: CGFloat, isPhone: Bool) -> Bool {
         guard isPhone, sideInset >= 44, window.width > widestPhoneWidth else { return false }
