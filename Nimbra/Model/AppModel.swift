@@ -212,6 +212,9 @@ final class AppModel {
     /// How many of each account's threads an every-account mailbox lists (Starred, Sent…),
     /// growing a page at a time as All inboxes does.
     @ObservationIgnored var everyPerAccount: [Mailbox: UInt32] = [:]
+    /// Ordering and coverage of each account's latest merged-inbox response.
+    @ObservationIgnored var allInboxesRevision = 0
+    @ObservationIgnored var allInboxesParts: [Account.ID: AllInboxesPart] = [:]
 
     // MARK: Mailboxes · paperclips (`AppModel+AttachmentFlags`)
 

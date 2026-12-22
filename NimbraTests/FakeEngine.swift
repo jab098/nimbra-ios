@@ -21,6 +21,8 @@ nonisolated final class FakeEngine: MailEngine {
         /// Holds each `refreshMailbox` until signalled, once it said it started (a slow
         /// first download).
         var refreshGate: DispatchSemaphore?
+        /// Holds a count response after it was read, so the listing can overlap a newer request.
+        var countsGate: DispatchSemaphore?
         var refreshStarted: AsyncStream<String>.Continuation?
         /// Holds each `allInboxes` and `everyMailbox` until signalled, once it said it
         /// started (a Space switched while every account's mailbox is on its way).
@@ -486,7 +488,9 @@ nonisolated final class FakeEngine: MailEngine {
     func counts(accountId: String, labelIds: [String]) throws -> [LabelCount] {
         try record("counts \(accountId)", "counts")
         state.withLock { $0.countsAsked = labelIds }
-        return try cachedCounts(accountId: accountId)
+        let counts = try cachedCounts(accountId: accountId)
+        state.withLock { $0.countsGate }?.wait()
+        return counts
     }
 
     func search(accountId: String, query: String, page: String?, limit: UInt32) throws -> ThreadPage {
