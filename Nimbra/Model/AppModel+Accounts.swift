@@ -76,8 +76,8 @@ extension AppModel {
         savedDrafts = savedDrafts.filter { $0.key.account != id }
         forgetFirstSync(id)
         // MARK: Notifications
-        notificationStore.forget(id)
         await reloadAccounts()
+        notificationStore.forget(id)
         await forgetPush(id)
         if accounts.isEmpty {
             // The engine forgot the cards with the last account: the switch goes off too.

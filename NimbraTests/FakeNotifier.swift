@@ -32,7 +32,15 @@ final class FakeNotifier: Notifier {
         return allows
     }
 
-    func post(_ notification: MailNotification) async {
+    var refusedPosts = 0
+    var onPost: ((MailNotification) -> Void)?
+    @discardableResult
+    func post(_ notification: MailNotification) async -> Bool {
+        onPost?(notification)
+        if refusedPosts > 0 {
+            refusedPosts -= 1
+            return false
+        }
         if notification.fireDate == nil {
             pending[notification.id] = nil
             shown.append(notification)
@@ -41,6 +49,7 @@ final class FakeNotifier: Notifier {
         } else {
             pending[notification.id] = notification
         }
+        return true
     }
 
     func pendingIDs() async -> [String] { Array(pending.keys) }
