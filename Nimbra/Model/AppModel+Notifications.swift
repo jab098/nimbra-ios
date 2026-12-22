@@ -85,49 +85,62 @@ extension AppModel {
     /// Asks every account's server (or `only` those) what is new since the last look and
     /// notifies about it. `canAsk`: in front, the first new mail brings up 16 · Ask when
     /// Nimbra never asked. Network.
-    func checkForNewMail(canAsk: Bool, only: Set<Account.ID>? = nil) async {
-        guard !isCheckingMail, !accounts.isEmpty else {
-            PushLog.logger.notice("check: skipped, already checking \(self.isCheckingMail, privacy: .public)")
+    @discardableResult
+    func checkForNewMail(canAsk: Bool, only: Set<Account.ID>? = nil, waitForGate: Duration? = nil) async -> Bool {
+        guard !accounts.isEmpty else { return true }
+        guard let preferences = await engine(work: { $0.preferences() }) else { return false }
+        for account in accounts.map(\.id) where only?.contains(account) ?? true {
+            guard !Task.isCancelled else { return false }
+            let gate = mailCheckGates[account] ?? MailCheckGate()
+            mailCheckGates[account] = gate
+            if gate.isHeld { PushLog.logger.notice("check: waiting for current account check") }
+            guard await gate.acquire(within: waitForGate) else {
+                if !gate.isHeld, mailCheckGates[account] === gate { mailCheckGates.removeValue(forKey: account) }
+                return false
+            }
+            if !Task.isCancelled, accounts.contains(where: { $0.id == account }) {
+                await checkForNewMail(in: account, preferences: preferences, canAsk: canAsk)
+            }
+            gate.release()
+            if !gate.isHeld, mailCheckGates[account] === gate { mailCheckGates.removeValue(forKey: account) }
+        }
+        guard !Task.isCancelled else { return false }
+        await showOverduePushMail(preferences)
+        return !Task.isCancelled
+    }
+
+    private func checkForNewMail(in account: Account.ID, preferences: Preferences, canAsk: Bool) async {
+        let store = notificationStore
+        let cursor = store.cursor(account)
+        guard let result = await checkForChanges(account, cursor: cursor) else {
+            PushLog.logger.notice("check: an account failed")
             return
         }
-        isCheckingMail = true
-        defer { isCheckingMail = false }
-        guard let preferences = await engine(work: { $0.preferences() }) else { return }
-        let store = notificationStore
-        for account in accounts.map(\.id) where only?.contains(account) ?? true {
-            if Task.isCancelled { break }
-            let cursor = store.cursor(account)
-            guard let result = await checkForChanges(account, cursor: cursor) else {
-                PushLog.logger.notice("check: an account failed")
-                continue
-            }
-            reached(account)
-            store.setCursor(result.cursor, for: account)
-            // The badge counts all folders: what is unread outside the inbox, kept for it.
-            if preferences.badgeAllFolders { await countUnreadElsewhere(account) }
-            if result.expired, let key = shownInbox(of: account) {
-                await refresh(key)
-            }
-            var notes = MailNotification.newMail(result, account: account, muted: isQuiet(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
-            // MARK: Push: a live Microsoft push shows this account's new inbox mail itself;
-            // what was filed in its own folders (Notify about: All folders) is the app's to show.
-            if pushShows(account), !notes.isEmpty {
-                let (inbox, elsewhere) = MailNotification.split(result)
-                holdForPush(inbox, account: account)
-                notes = MailNotification.newMail(elsewhere, account: account, muted: isQuiet(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
-            }
-            PushLog.logger.notice("check: \(notes.count, privacy: .public) to post, permission \(String(describing: self.notificationPermission), privacy: .public)")
-            guard !notes.isEmpty else { continue }
-            switch notificationPermission {
-            case .allowed:
-                for note in await withPictures(notes) { await notifier.post(note) }
-            case .notAsked where canAsk && !store.asked:
-                isAskingForNotifications = true
-            default:
-                break
-            }
+        reached(account)
+        store.setCursor(result.cursor, for: account)
+        // The badge counts all folders: what is unread outside the inbox, kept for it.
+        if preferences.badgeAllFolders { await countUnreadElsewhere(account) }
+        if result.expired, let key = shownInbox(of: account) {
+            await refresh(key)
         }
-        await showOverduePushMail(preferences)
+        var notes = MailNotification.newMail(result, account: account, muted: isQuiet(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
+        // MARK: Push: a live Microsoft push shows this account's new inbox mail itself;
+        // what was filed in its own folders (Notify about: All folders) is the app's to show.
+        if pushShows(account), !notes.isEmpty {
+            let (inbox, elsewhere) = MailNotification.split(result)
+            holdForPush(inbox, account: account)
+            notes = MailNotification.newMail(elsewhere, account: account, muted: isQuiet(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
+        }
+        PushLog.logger.notice("check: \(notes.count, privacy: .public) to post, permission \(String(describing: self.notificationPermission), privacy: .public)")
+        guard !notes.isEmpty else { return }
+        switch notificationPermission {
+        case .allowed:
+            for note in await withPictures(notes) { await notifier.post(note) }
+        case .notAsked where canAsk && !store.asked:
+            isAskingForNotifications = true
+        default:
+            break
+        }
     }
 
     /// What changed on `account`'s server since `cursor`. Offline, the network is woken
