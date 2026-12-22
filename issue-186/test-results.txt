@@ -1,0 +1,38 @@
+iOS issue #186 verification — commit b15acc8
+Base 58fcdaf; NimbraCore 0.1.111
+iOS 27.3 simulator runtime (24C64). Synthetic accounts, existing app-model test fixtures.
+
+Original reproduction (upstream main)
+✘ Test aSlowAccountDoesNotPreventAnotherAccountNotifyingWithinTheBudget() recorded an issue at IMAPBackgroundRefreshTests.swift:20:9: Expectation failed: notifier.shown.map(\.id).contains("acct:i1:new")
+✘ Test aSlowAccountDoesNotPreventAnotherAccountNotifyingWithinTheBudget() recorded an issue at IMAPBackgroundRefreshTests.swift:21:9: Expectation failed: app.notificationStore.cursor("i1") == "new"
+✘ Test aSlowAccountDoesNotPreventAnotherAccountNotifyingWithinTheBudget() failed after 0.320 seconds with 2 issues.
+
+Final full suite
+✔ Test aSlowAccountDoesNotPreventAnotherAccountNotifyingWithinTheBudget() passed after 1.018 seconds.
+✔ Test theCursorRemainsAtThePreviousCheckIfTheNotificationCannotBePosted() passed after 0.010 seconds.
+✔ Test run with 656 tests in 68 suites passed after 11.478 seconds.
+** TEST SUCCEEDED **
+
+Focused test matrix
+iPhone 17e
+✔ Test aSlowAccountDoesNotPreventAnotherAccountNotifyingWithinTheBudget() passed after 1.055 seconds.
+✔ Test theCursorRemainsAtThePreviousCheckIfTheNotificationCannotBePosted() passed after 0.014 seconds.
+✔ Test run with 2 tests in 1 suite passed after 1.075 seconds.
+** TEST SUCCEEDED **
+iPhone 18 Pro Max
+✔ Test aSlowAccountDoesNotPreventAnotherAccountNotifyingWithinTheBudget() passed after 1.031 seconds.
+✔ Test theCursorRemainsAtThePreviousCheckIfTheNotificationCannotBePosted() passed after 0.011 seconds.
+✔ Test run with 2 tests in 1 suite passed after 1.048 seconds.
+** TEST SUCCEEDED **
+iPhone Duo
+✔ Test aSlowAccountDoesNotPreventAnotherAccountNotifyingWithinTheBudget() passed after 1.029 seconds.
+✔ Test theCursorRemainsAtThePreviousCheckIfTheNotificationCannotBePosted() passed after 0.008 seconds.
+✔ Test run with 2 tests in 1 suite passed after 1.042 seconds.
+** TEST SUCCEEDED **
+iPad mini (A20 Pro)
+✔ Test aSlowAccountDoesNotPreventAnotherAccountNotifyingWithinTheBudget() passed after 1.032 seconds.
+✔ Test theCursorRemainsAtThePreviousCheckIfTheNotificationCannotBePosted() passed after 0.012 seconds.
+✔ Test run with 2 tests in 1 suite passed after 1.050 seconds.
+** TEST SUCCEEDED **
+
+Only the relevant test-result lines are included here. Source and assertions are in the PR.

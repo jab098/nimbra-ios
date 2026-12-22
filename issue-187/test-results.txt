@@ -1,0 +1,37 @@
+iOS issue #187 verification — commit d64049c
+Base 58fcdaf; NimbraCore 0.1.111
+iOS 27.3 simulator runtime (24C64). Synthetic accounts, existing app-model test fixtures.
+
+Original reproduction (upstream main)
+✘ Test theNextRefreshIsScheduledBeforeNetworkWorkCanBeInterrupted() recorded an issue at IMAPBackgroundRefreshTests.swift:31:9: Expectation failed: !scheduler.asked.isEmpty
+✘ Test theNextRefreshIsScheduledBeforeNetworkWorkCanBeInterrupted() failed after 0.514 seconds with 1 issue.
+
+Final full suite
+✔ Test theNextRefreshIsScheduledBeforeNetworkWorkCanBeInterrupted() passed after 0.511 seconds.
+✔ Test aRefusedEarlyRefreshIsRequestedAgainBeforeNetworkWork() passed after 0.517 seconds.
+✔ Test run with 656 tests in 68 suites passed after 13.246 seconds.
+** TEST SUCCEEDED **
+
+Focused test matrix
+iPhone 17e
+✔ Test theNextRefreshIsScheduledBeforeNetworkWorkCanBeInterrupted() passed after 0.538 seconds.
+✔ Test aRefusedEarlyRefreshIsRequestedAgainBeforeNetworkWork() passed after 1.406 seconds.
+✔ Test run with 2 tests in 1 suite passed after 1.950 seconds.
+** TEST SUCCEEDED **
+iPhone 18 Pro Max
+✔ Test theNextRefreshIsScheduledBeforeNetworkWorkCanBeInterrupted() passed after 0.520 seconds.
+✔ Test aRefusedEarlyRefreshIsRequestedAgainBeforeNetworkWork() passed after 0.514 seconds.
+✔ Test run with 2 tests in 1 suite passed after 1.040 seconds.
+** TEST SUCCEEDED **
+iPhone Duo
+✔ Test theNextRefreshIsScheduledBeforeNetworkWorkCanBeInterrupted() passed after 0.520 seconds.
+✔ Test aRefusedEarlyRefreshIsRequestedAgainBeforeNetworkWork() passed after 0.514 seconds.
+✔ Test run with 2 tests in 1 suite passed after 1.039 seconds.
+** TEST SUCCEEDED **
+iPad mini (A20 Pro)
+✔ Test theNextRefreshIsScheduledBeforeNetworkWorkCanBeInterrupted() passed after 0.521 seconds.
+✔ Test aRefusedEarlyRefreshIsRequestedAgainBeforeNetworkWork() passed after 0.512 seconds.
+✔ Test run with 2 tests in 1 suite passed after 1.038 seconds.
+** TEST SUCCEEDED **
+
+Only the relevant test-result lines are included here. Source and assertions are in the PR.

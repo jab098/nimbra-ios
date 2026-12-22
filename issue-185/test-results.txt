@@ -1,0 +1,53 @@
+iOS issue #185 verification — commit 1a3f24d
+Base 58fcdaf; NimbraCore 0.1.111
+iOS 27.3 simulator runtime (24C64). Synthetic accounts, existing app-model test fixtures.
+
+Original reproduction (upstream main)
+✘ Test aBackgroundCheckDuringAnExistingCheckFindsTheNewArrival() recorded an issue at MailCheckTests.swift:27:9: Expectation failed: engine.calls.dropFirst(before).filter { $0.hasPrefix("check i1") }.count == 2
+✘ Test aBackgroundCheckDuringAnExistingCheckFindsTheNewArrival() recorded an issue at MailCheckTests.swift:28:9: Expectation failed: notifier.shown.map(\.id).contains("acct:i1:arrival")
+✘ Test aBackgroundCheckDuringAnExistingCheckFindsTheNewArrival() failed after 2.035 seconds with 2 issues.
+
+Final full suite
+✔ Test aBackgroundCheckDuringAnExistingCheckFindsTheNewArrival() passed after 3.034 seconds.
+✔ Test aCancelledWaitingCheckLetsTheNextRequestRun() passed after 0.001 seconds.
+✔ Test aWaitingRequestCanExpireWithoutBlockingTheNextCheck() passed after 0.021 seconds.
+✔ Test accountChecksDoNotBlockATargetedCheckOfAnotherAccount() passed after 0.508 seconds.
+✔ Test waitingForACheckDoesNotStarveBackgroundOutboxWork() passed after 0.509 seconds.
+✔ Test run with 659 tests in 68 suites passed after 14.382 seconds.
+** TEST SUCCEEDED **
+
+Focused test matrix
+iPhone 17e
+✔ Test aBackgroundCheckDuringAnExistingCheckFindsTheNewArrival() passed after 3.039 seconds.
+✔ Test aCancelledWaitingCheckLetsTheNextRequestRun() passed after 0.001 seconds.
+✔ Test aWaitingRequestCanExpireWithoutBlockingTheNextCheck() passed after 0.021 seconds.
+✔ Test accountChecksDoNotBlockATargetedCheckOfAnotherAccount() passed after 0.519 seconds.
+✔ Test waitingForACheckDoesNotStarveBackgroundOutboxWork() passed after 0.521 seconds.
+✔ Test run with 5 tests in 1 suite passed after 4.107 seconds.
+** TEST SUCCEEDED **
+iPhone 18 Pro Max
+✔ Test aBackgroundCheckDuringAnExistingCheckFindsTheNewArrival() passed after 3.044 seconds.
+✔ Test aCancelledWaitingCheckLetsTheNextRequestRun() passed after 0.001 seconds.
+✔ Test aWaitingRequestCanExpireWithoutBlockingTheNextCheck() passed after 0.020 seconds.
+✔ Test accountChecksDoNotBlockATargetedCheckOfAnotherAccount() passed after 0.511 seconds.
+✔ Test waitingForACheckDoesNotStarveBackgroundOutboxWork() passed after 0.518 seconds.
+✔ Test run with 5 tests in 1 suite passed after 4.099 seconds.
+** TEST SUCCEEDED **
+iPhone Duo
+✔ Test aBackgroundCheckDuringAnExistingCheckFindsTheNewArrival() passed after 3.052 seconds.
+✔ Test aCancelledWaitingCheckLetsTheNextRequestRun() passed after 0.001 seconds.
+✔ Test aWaitingRequestCanExpireWithoutBlockingTheNextCheck() passed after 0.021 seconds.
+✔ Test accountChecksDoNotBlockATargetedCheckOfAnotherAccount() passed after 0.515 seconds.
+✔ Test waitingForACheckDoesNotStarveBackgroundOutboxWork() passed after 0.514 seconds.
+✔ Test run with 5 tests in 1 suite passed after 4.110 seconds.
+** TEST SUCCEEDED **
+iPad mini (A20 Pro)
+✔ Test aBackgroundCheckDuringAnExistingCheckFindsTheNewArrival() passed after 3.042 seconds.
+✔ Test aCancelledWaitingCheckLetsTheNextRequestRun() passed after 0.001 seconds.
+✔ Test aWaitingRequestCanExpireWithoutBlockingTheNextCheck() passed after 0.021 seconds.
+✔ Test accountChecksDoNotBlockATargetedCheckOfAnotherAccount() passed after 0.509 seconds.
+✔ Test waitingForACheckDoesNotStarveBackgroundOutboxWork() passed after 0.514 seconds.
+✔ Test run with 5 tests in 1 suite passed after 4.091 seconds.
+** TEST SUCCEEDED **
+
+Only the relevant test-result lines are included here. Source and assertions are in the PR.

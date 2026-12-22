@@ -1,0 +1,20 @@
+Combined local sample acceptance, with all four independent fixes.
+These results provide compatibility and acceptance evidence.
+The code branches and PRs each contain only their own fix.
+
+Integration suite
+✔ Test run with 670 tests in 71 suites passed after 16.642 seconds.
+** TEST SUCCEEDED **
+
+Sample acceptance UI test (iPhone 18 Pro Max simulator, iOS 27.3)
+Test Case '-[AcceptanceUITests.SampleArrivalUITest testSampleArrival]' passed (10.198 seconds).
+** TEST SUCCEEDED **
+
+Notification processing
+check: 1 to post, permission allowed
+
+Physical iPhone Duo, iOS 27.3; reporter tested separately signed sample build 1851.
+- Cover and unfolded: notification received and All Inboxes displayed the incoming sample item.
+- Immediately after launch, leaving for Home initially produced no notification within 15 seconds.
+- When repeating with a short delay before leaving, a notification appeared while the device was locked.
+- The sample uses synthetic in-process mail arrival. It exercises notification delivery and inbox publication; automatic background scheduling and real Gmail IMAP delivery remain unverified.
