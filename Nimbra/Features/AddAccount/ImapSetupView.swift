@@ -53,6 +53,23 @@ struct ImapSetupView: View {
     }
 
     var body: some View {
+        page
+            // Another organization's JMAP server: asked before the password goes to it.
+            .alert(
+                setup.confirmingHost.map { Text("Use \($0.name)?") } ?? Text(verbatim: ""),
+                isPresented: Binding(get: { setup.confirmingHost != nil }, set: { if !$0 { setup.confirmingHost = nil } }),
+                presenting: setup.confirmingHost
+            ) { host in
+                Button("Use \(host.name)") { Task { await setup.useForeignHost(host, with: app) } }
+                Button("Cancel", role: .cancel) {}
+            } message: { host in
+                Text(verbatim: host.message)
+            }
+    }
+
+    /// The page. Apart from `body`, whose alert would make this one expression too long for
+    /// the compiler.
+    private var page: some View {
         VStack(spacing: 0) {
             SheetNavBar(gmail ? "Gmail" : "Another address", leading: setup.step == .servers ? .back : leading) {
                 if setup.step == .servers { withAnimation(.smooth) { setup.backToForm() } } else { leave() }
@@ -400,21 +417,29 @@ struct ImapSetupView: View {
                 NoticeRow(icon: .alert, iconColor: .accentRose, text: Text(verbatim: refusal.message), link: refusal.appPasswordLink)
             case .certificate(let offer):
                 NoticeRow(icon: .alert, iconColor: .accentAmber, text: Text(verbatim: offer.message))
-                Button { setup.confirming = offer } label: {
-                    Text("Use \(offer.name)")
-                        .nimbraText(.subheadMedium)
-                        .foregroundStyle(Color.accent)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .padding(.leading, 48)
-                .padding(.trailing, 16)
-                .padding(.top, -10)
-                .padding(.bottom, 4)
+                useButton(offer.name) { setup.confirming = offer }
+            case .foreignHost(let host):
+                NoticeRow(icon: .alert, iconColor: .accentAmber, text: Text(verbatim: host.message))
+                useButton(host.name) { setup.confirmingHost = host }
             }
         }
         .transition(.opacity)
+    }
+
+    /// Under a notice that offers a server: asks again about using it.
+    private func useButton(_ name: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text("Use \(name)")
+                .nimbraText(.subheadMedium)
+                .foregroundStyle(Color.accent)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, 48)
+        .padding(.trailing, 16)
+        .padding(.top, -10)
+        .padding(.bottom, 4)
     }
 
     private func submit() {
@@ -443,6 +468,7 @@ struct ImapSetupView: View {
         case .refused(let refusal)?: words = refusal.message
         case .useToken?: words = String(localized: "This address signs in with an API token instead of a password.")
         case .certificate(let offer)?: words = offer.message
+        case .foreignHost(let host)?: words = host.message
         case .checking?, nil: return
         }
         AccessibilityNotification.Announcement(words).post()
