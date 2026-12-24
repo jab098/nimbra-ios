@@ -117,20 +117,38 @@ extension AppModel {
         // this result while the app still has time, rather than losing its cursor.
         guard accounts.contains(where: { $0.id == account }) else { return }
         reached(account)
-        var notes = MailNotification.newMail(result, account: account, muted: isQuiet(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
+        var notificationResult = result
+        var notes = MailNotification.newMail(notificationResult, account: account, muted: isQuiet(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
         // MARK: Push: a live Microsoft push shows this account's new inbox mail itself;
         // what was filed in its own folders (Notify about: All folders) is the app's to show.
         if pushShows(account), !notes.isEmpty {
             let (inbox, elsewhere) = MailNotification.split(result)
             holdForPush(inbox, account: account)
-            notes = MailNotification.newMail(elsewhere, account: account, muted: isQuiet(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
+            notificationResult = elsewhere
+            notificationResult.newUnreadInbox = []
+            notes = MailNotification.newMail(notificationResult, account: account, muted: isQuiet(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
         }
         PushLog.logger.notice("check: \(notes.count, privacy: .public) to post, permission \(String(describing: self.notificationPermission), privacy: .public)")
+        var allPosted = true
         if !notes.isEmpty {
             switch notificationPermission {
             case .allowed:
+                var posted = store.postedMail(account, since: cursor)
                 for note in notes {
-                    guard await notifier.post(await withPicture(note)) else { return }
+                    let receipt = note.receipt(in: notificationResult, feedAccount: account)
+                    if let receipt, posted.contains(receipt) { continue }
+                    let pictured = await withPicture(note)
+                    guard accounts.contains(where: { $0.id == account }) else { return }
+                    let accepted = await notifier.post(pictured)
+                    guard accounts.contains(where: { $0.id == account }) else { return }
+                    if accepted {
+                        if let receipt {
+                            posted.insert(receipt)
+                            store.setPostedMail(posted, since: cursor, for: account)
+                        }
+                    } else {
+                        allPosted = false
+                    }
                 }
             case .notAsked where canAsk && !store.asked:
                 isAskingForNotifications = true
@@ -138,14 +156,15 @@ extension AppModel {
                 break
             }
         }
+        // Keep the old cursor after a refused post so the next check can retry it.
+        // Accepted posts are remembered until the cursor is committed.
+        guard accounts.contains(where: { $0.id == account }) else { return }
+        if allPosted { store.setCursor(result.cursor, for: account) }
+        // Recovery and badge updates are independent of posting the notifications.
         if result.expired, let key = shownInbox(of: account) {
             await refresh(key)
         }
-        // Leave the old cursor in place if iOS interrupts notification delivery. The
-        // next check can then find those changes again through their stable IDs.
-        guard accounts.contains(where: { $0.id == account }) else { return }
-        store.setCursor(result.cursor, for: account)
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, accounts.contains(where: { $0.id == account }) else { return }
         // The badge counts all folders: what is unread outside the inbox, kept for it.
         if preferences.badgeAllFolders { await countUnreadElsewhere(account) }
     }
