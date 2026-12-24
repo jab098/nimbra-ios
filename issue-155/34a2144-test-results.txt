@@ -1,0 +1,39 @@
+PR #188 — local full-suite verification
+Tested commit: 34a2144835206f2fe3263c909ede76b9f90c7b73
+Upstream main: 070bcb67ca7f900b9bd58f3cc4c7954db1312664
+NimbraCore: 0.1.119 (published dependency pinned by project.yml)
+Xcode 27.3 (27C47), macOS 27.0.1, arm64
+Fresh iPhone 18 Pro simulator, iOS 27.3 (24C64), isolated sample/test data
+
+Merged current upstream main to resolve conflicts while preserving message-row mode, cached rows of unreachable accounts and full cache tails when the ranges overlap.
+Added two regression tests for cache coverage beyond the first page and disjoint fresh/cached ranges.
+
+Commands:
+  export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+  xcodegen
+  xcodebuild -project Nimbra.xcodeproj -scheme Nimbra \
+    -destination "platform=iOS Simulator,id=<fresh-simulator-UUID>" \
+    CODE_SIGN_IDENTITY=- test
+
+XcodeGen: succeeded
+xcodebuild: exit 0
+xcresulttool summary: 832 passed, 0 failed, 0 skipped, 0 expected failures
+
+Selected raw Swift Testing results:
+✔ Test anIMAPBackgroundCheckUpdatesTheMergedInbox() passed after 0.018 seconds.
+✔ Test aSlowMergedRefreshShowsFreshIndividualMailImmediately() passed after 0.020 seconds.
+✔ Test anOlderMergedResponseCannotOverwriteANewerIndividualInbox() passed after 0.014 seconds.
+✔ Test individualRefreshUpdatesOnlyItsAccountAndKeepsAlreadyListedOlderRows() passed after 0.006 seconds.
+✔ Test anOlderIndividualResponseCannotOverwriteAFresherMergedResponse() passed after 0.014 seconds.
+✔ Test anOlderExpandedPageStillAddsRowsBeyondTheNewerIndividualPage() passed after 0.013 seconds.
+✔ Test aMergedRefreshKeepsCachedRowsBeyondTheFirstPage() passed after 0.009 seconds.
+✔ Test aMergedRefreshDoesNotKeepCachedRowsThatDoNotMeetTheFreshPage() passed after 0.008 seconds.
+✔ Test anAccountRemovedDuringAMergedRequestDoesNotReappear() passed after 0.015 seconds.
+✔ Suite MergedInboxRefreshTests passed after 0.121 seconds.
+✔ Test run with 832 tests in 79 suites passed after 11.985 seconds.
+
+** TEST SUCCEEDED **
+
+The previous hosted CI job on c5fd5ee was cancelled without a runner assignment or any executed steps.
+https://github.com/nimbra-mail/ios/actions/runs/51388904544/job/158777976992
+The tested branch contains the current upstream main; git diff --check passed.
