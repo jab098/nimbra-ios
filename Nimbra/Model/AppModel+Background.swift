@@ -70,7 +70,8 @@ extension AppModel {
             // A notification check may be waiting for the foreground to finish. Due
             // sends must still get their chance within the background time.
             // In front, the app says it itself.
-            async let sent: Void = catchUpOutbox(inBackground: !(isInFront && phase == .signedIn))
+            let inBackground = !(isInFront && phase == .signedIn)
+            async let sent: Void = catchUpOutbox(inBackground: inBackground)
             await checkForNewMail(canAsk: false)
             guard !Task.isCancelled else { return }
             await withdrawReadNotificationsInBackground()
