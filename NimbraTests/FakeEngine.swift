@@ -93,6 +93,9 @@ nonisolated final class FakeEngine: MailEngine {
         /// Holds each `applyMany` and `relabelMany` until signalled, once it said it started.
         var manyGate: DispatchSemaphore?
         var manyStarted: AsyncStream<[String]>.Continuation?
+        /// Holds each `saveDraft` until signalled, once it said it started.
+        var saveGate: DispatchSemaphore?
+        var saveStarted: AsyncStream<String>.Continuation?
         var files: [String: Data] = [:]
         // MARK: Notifications
         var preferences = Fixture.preferences
@@ -121,6 +124,7 @@ nonisolated final class FakeEngine: MailEngine {
         var labels: [String: [NimbraCore.Label]] = [:]
         var blocked: [String: [String]] = [:]
         var allInboxes: [NimbraCore.ThreadRow] = []
+        var allInboxesPageRows: [NimbraCore.ThreadRow]?
         /// Every account's other mailboxes (Starred, Sent…), by mailbox.
         var every: [Mailbox: [NimbraCore.ThreadRow]] = [:]
         /// Each account's kept profile photo, and what `accountPhoto` answers.
@@ -144,6 +148,15 @@ nonisolated final class FakeEngine: MailEngine {
         var pictureStarted: AsyncStream<String>.Continuation?
         var picturesAsking = 0
         var mostPicturesAsking = 0
+        /// The colours picked behind initials, by lowercased address, and every address asked.
+        var avatarColors: [String: String] = [:]
+        var avatarColorsAsked: [String] = []
+        // MARK: Links
+        /// What `findLinkedMessage` finds, by Message-ID.
+        var linked: [String: LinkedMessage] = [:]
+        // MARK: Pictures in signatures
+        /// The pictures kept for signatures, by their `nimbra-sig:` address.
+        var signaturePictures: [String: Data] = [:]
         // MARK: Apple Contacts
         /// The cards last handed over.
         var systemContacts: [SystemContact] = []
@@ -166,9 +179,41 @@ nonisolated final class FakeEngine: MailEngine {
         var backupReview: BackupReview?
         /// The bytes last reviewed or imported.
         var backupRead: Data?
+        // MARK: Account settings
+        /// What `roleFolders` answers, by account.
+        var roleFolders: [String: [RoleFolder]] = [:]
         // MARK: Spaces
         /// The Spaces, as the engine keeps them (`FakeEngine+Spaces`).
         var spaceBook = SpaceBook()
+        // MARK: Signing and encrypting (`FakeEngine+Security`)
+        /// What each account signs and encrypts with, by id (none: nothing).
+        var securities: [String: AccountSecurity] = [:]
+        /// What `protectionProblem` answers.
+        var problem: @Sendable (OutgoingMessage) -> ProtectionProblem? = { _ in nil }
+        /// Each account's own key and certificate.
+        var ownKeys: [String: OpenPgpKey] = [:]
+        var certificates: [String: SecurityCertificate] = [:]
+        /// People's keys, the ones their domains and the key server have, and the addresses
+        /// `missingOpenpgpKeys` answers with.
+        var book: [KnownOpenPgpKey] = []
+        var onDomain: Set<String> = []
+        var onServer: Set<String> = []
+        var keyless: Set<String> = []
+        /// Every message `queueSend` and `scheduleSend` took, and whose it is.
+        var queued: [(account: String, message: OutgoingMessage)] = []
+        // MARK: Inbox categories and messages (`FakeEngine+Messages`)
+        /// How each inbox is divided (else a Gmail one in its categories, the others whole),
+        /// and what was chosen for a sender, by lowercased address.
+        var categories: [String: InboxCategories] = [:]
+        var senderCategories: [String: InboxCategory] = [:]
+        /// The first page of each list of messages, and the ones after it by name.
+        var messagePages: [ListingKey: ThreadPage] = [:]
+        var nextMessages: [String: ThreadPage] = [:]
+        var foundMessages = ThreadPage(threads: [], nextPage: nil)
+        /// The accounts an every-account list could not reach.
+        var unreached: Set<String> = []
+        /// Who the engine reads a due draft's sender as, once: what `draft` answers by id.
+        var drafts: [String: DraftMessage] = [:]
     }
 
     let state = Mutex(State())
@@ -187,6 +232,15 @@ nonisolated final class FakeEngine: MailEngine {
     func record(_ call: String, _ method: String) throws {
         try state.withLock { state in
             state.calls.append(call)
+            guard let (error, times) = state.failures[method] else { return }
+            state.failures[method] = times > 1 ? (error, times - 1) : nil
+            throw error
+        }
+    }
+
+    /// As `record`, for a read the tests do not count.
+    func failing(_ method: String) throws {
+        try state.withLock { state in
             guard let (error, times) = state.failures[method] else { return }
             state.failures[method] = times > 1 ? (error, times - 1) : nil
             throw error
@@ -436,13 +490,19 @@ nonisolated final class FakeEngine: MailEngine {
     // MARK: Mailboxes
 
     func mailboxes(accountId: String) throws -> [MailboxEntry] {
-        let kind = state.withLock { $0.accounts.first { $0.id == accountId }?.kind }
-        guard let kind else { throw NimbraError.Invalid(message: "no such account") }
-        let split = kind == .gmail
-            ? [MailboxEntry(mailbox: .inbox, section: .split, name: nil)]
-                + SplitCategory.allCases.map { MailboxEntry(mailbox: $0.mailbox, section: .split, name: nil) }
-            : []
-        let labels = state.withLock { $0.labels[accountId, default: Self.travel] }
+        let account = state.withLock { $0.accounts.first { $0.id == accountId } }
+        guard let account else { throw NimbraError.Invalid(message: "no such account") }
+        guard !account.off else { throw Self.turnedOff }
+        let style = try inboxCategories(accountId: accountId).style
+        let categories: [Nimbra.SplitCategory] = switch style {
+        case .off: []
+        case .categories: Nimbra.SplitCategory.gmail
+        case .importantOther: [.important, .other]
+        }
+        let split = categories.isEmpty ? [] : [MailboxEntry(mailbox: .inbox, section: .split, name: nil)]
+            + categories.map { MailboxEntry(mailbox: $0.mailbox, section: .split, name: nil) }
+        // As the engine: a shared mailbox's folders are only in `labels`.
+        let labels = state.withLock { $0.labels[accountId, default: Self.travel] }.filter { $0.shared == nil }
         return split + [MailboxEntry(mailbox: .starred, section: .mailboxes, name: nil)]
             + labels.map { MailboxEntry(mailbox: .label(id: $0.id), section: .labels, name: $0.name, color: $0.color) }
     }
@@ -450,6 +510,12 @@ nonisolated final class FakeEngine: MailEngine {
     func threadSummaries(accountId: String, threadIds: [String]) throws -> [NimbraCore.ThreadRow?] {
         try record("summaries \(accountId) \(threadIds.joined(separator: ","))", "threadSummaries")
         return state.withLock { state in threadIds.map { state.remote[accountId]?[$0] } }
+    }
+
+    func threadSummary(accountId: String, threadId: String) throws -> NimbraCore.ThreadRow {
+        try record("summary \(accountId) \(threadId)", "threadSummary")
+        guard let row = state.withLock({ $0.remote[accountId]?[threadId] }) else { throw NimbraError.NotFound }
+        return row
     }
 
     func cachedThreads(accountId: String, mailbox: Mailbox) throws -> [NimbraCore.ThreadRow] {
@@ -461,6 +527,7 @@ nonisolated final class FakeEngine: MailEngine {
         let (gate, started) = state.withLock { ($0.refreshGate, $0.refreshStarted) }
         started?.yield(accountId)
         gate?.wait()
+        if state.withLock({ $0.accounts.first { $0.id == accountId }?.off ?? false }) { throw Self.turnedOff }
         try record("refresh \(accountId)", "refreshMailbox")
         return state.withLock { state in
             let page = state.fresh[key] ?? ThreadPage(threads: state.cached[key] ?? [], nextPage: nil)
@@ -501,7 +568,8 @@ nonisolated final class FakeEngine: MailEngine {
     // MARK: Reading
 
     func cachedThread(accountId: String, threadId: String) throws -> NimbraCore.MailThread? {
-        state.withLock { $0.kept[threadId] }
+        try failing("cachedThread")
+        return state.withLock { $0.kept[threadId] }
     }
 
     func readThread(accountId: String, threadId: String) throws -> NimbraCore.MailThread {
@@ -514,6 +582,37 @@ nonisolated final class FakeEngine: MailEngine {
             attachments: [], unsubscribe: nil, authenticity: .unknown, ownCopy: false
         )
         return NimbraCore.MailThread(id: threadId, messages: [message])
+    }
+
+    // MARK: Links
+
+    func findLinkedMessage(messageId: String) throws -> LinkedMessage? {
+        try record("findLinked \(messageId)", "findLinkedMessage")
+        return state.withLock { $0.linked[messageId] }
+    }
+
+    // MARK: Pictures in signatures
+
+    /// Keeps any bytes, as a picture of 300 × 96 pixels.
+    func addSignaturePicture(bytes: Data) throws -> KeptSignaturePicture {
+        try record("addSignaturePicture \(bytes.count)", "addSignaturePicture")
+        return state.withLock { state in
+            let id = String(format: "%064x", state.signaturePictures.count + 1)
+            state.signaturePictures["nimbra-sig:\(id)"] = bytes
+            return KeptSignaturePicture(id: id, src: "nimbra-sig:\(id)", width: 300, height: 96)
+        }
+    }
+
+    func signaturePictureDataUri(src: String) -> String? {
+        let bytes = state.withLock { $0.signaturePictures[src] }
+        return bytes.map { "data:image/png;base64,\($0.base64EncodedString())" }
+    }
+
+    func signatureHtmlShown(html: String) -> String {
+        let sources = state.withLock { Array($0.signaturePictures.keys) }
+        return sources.reduce(html) { shown, src in
+            shown.replacingOccurrences(of: src, with: signaturePictureDataUri(src: src) ?? "")
+        }
     }
 
     // MARK: Actions
@@ -639,7 +738,12 @@ nonisolated final class FakeEngine: MailEngine {
     /// Answers in thread `t<n>` for the n-th save, as Gmail moves a draft that is not a
     /// reply to a new thread at every save (`savedThread` overrides it; "" when not known).
     func saveDraft(accountId: String, draftId: String?, message: OutgoingMessage) throws -> SavedDraft {
+        let (gate, started) = state.withLock { ($0.saveGate, $0.saveStarted) }
+        started?.yield(message.subject)
+        gate?.wait()
         try record("saveDraft \(accountId) \(draftId ?? "new")", "saveDraft")
+        // As the engine: an account turned off meanwhile takes no draft.
+        if state.withLock({ $0.accounts.first { $0.id == accountId }?.off ?? false }) { throw Self.turnedOff }
         return state.withLock { state in
             state.savedDrafts.append(message)
             let id = draftId ?? "d\(state.savedDrafts.count)"
@@ -659,7 +763,7 @@ nonisolated final class FakeEngine: MailEngine {
 
     func draft(accountId: String, draftId: String) throws -> DraftMessage {
         try record("draftByID \(draftId)", "draft")
-        guard let draft = state.withLock({ $0.draft }) else { throw NimbraError.NotFound }
+        guard let draft = state.withLock({ $0.drafts[draftId] ?? $0.draft }) else { throw NimbraError.NotFound }
         return draft
     }
 
@@ -686,6 +790,7 @@ nonisolated final class FakeEngine: MailEngine {
                 self?.state.withLock { $0.outcomes.isEmpty ? .sent : $0.outcomes.removeFirst() } ?? .sent
             }
             state.sends.append(send)
+            state.queued.append((accountId, message))
             return send
         }
     }
@@ -741,11 +846,12 @@ nonisolated final class FakeEngine: MailEngine {
         gate?.wait()
         try record("allInboxes \(perAccount)", "allInboxes")
         return state.withLock { state in
-            let unread = Dictionary(grouping: state.allInboxes.filter(\.unread), by: { $0.accountId ?? "" })
+            let rows = (state.allInboxesPageRows ?? state.allInboxes).filter { !state.unreached.contains($0.accountId ?? "") }
+            let unread = Dictionary(grouping: rows.filter(\.unread), by: { $0.accountId ?? "" })
             return AllInboxesPage(
-                threads: state.allInboxes,
+                threads: rows,
                 unread: unread.map { LabelCount(labelId: $0.key, unread: UInt32($0.value.count), total: 0) },
-                failedAccounts: 0
+                failedAccounts: UInt32(state.unreached.count)
             )
         }
     }
@@ -780,6 +886,18 @@ nonisolated final class FakeEngine: MailEngine {
     func setAvatarSources(sources: [AvatarSource]) throws {
         try record("setAvatarSources", "setAvatarSources")
         state.withLock { $0.avatarSources = sources }
+    }
+
+    func avatarColor(address: String) -> String? {
+        state.withLock { state in
+            state.avatarColorsAsked.append(address)
+            return state.avatarColors[address.lowercased()]
+        }
+    }
+
+    func setAvatarColor(address: String, color: String?) throws {
+        try record("setAvatarColor \(address) \(color ?? "none")", "setAvatarColor")
+        state.withLock { $0.avatarColors[address.lowercased()] = color }
     }
 
     /// As the engine: nothing for mail that failed its checks.
@@ -856,7 +974,10 @@ nonisolated final class FakeEngine: MailEngine {
     func scheduleSend(accountId: String, message: OutgoingMessage, draftId: String?, atMs: Int64) throws -> ScheduledSend {
         try record("schedule \(atMs)", "scheduleSend")
         let item = ScheduledSend(draftId: draftId ?? "d-later", atMs: atMs, subject: message.subject)
-        state.withLock { $0.scheduled.append(item) }
+        state.withLock { state in
+            state.scheduled.append(item)
+            state.queued.append((accountId, message))
+        }
         return item
     }
 
@@ -1150,6 +1271,7 @@ nonisolated enum Fixture {
         app.deviceDefaults = device
         app.notificationStore = NotificationStore(defaults: device)
         app.placeStore = PlaceStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
+        app.categoryStore = CategoryStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         app.spacePlaces = SpacePlaceStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         app.firstSyncStore = FirstSyncStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         // MARK: Push

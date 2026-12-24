@@ -176,6 +176,24 @@ struct MergedInboxRefreshTests {
         #expect(app.allInboxesListing?.threads.map(\.id.thread) == ["new"] + oldRows.map(\.id))
     }
 
+    @Test func aMergedRefreshKeepsCachedRowsBeyondTheFirstPage() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        let app = Fixture.app(engine)
+        await app.start()
+        let rows = (1...45).map { index in
+            var row = Fixture.row("kept-\(index)", at: 1_800_000_000 - Int64(index))
+            row.accountId = "i1"
+            return row
+        }
+        engine.state.withLock {
+            $0.allInboxes = rows
+            $0.allInboxesPageRows = Array(rows.prefix(30))
+        }
+        await app.showAllInboxes()
+        #expect(app.allInboxesListing?.threads.map(\.id.thread) == rows.map(\.id))
+        #expect(app.allInboxesListing?.nextPage != nil)
+    }
+
     @Test func anAccountRemovedDuringAMergedRequestDoesNotReappear() async {
         let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
         let app = Fixture.app(engine)

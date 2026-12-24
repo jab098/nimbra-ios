@@ -18,6 +18,7 @@ nonisolated enum NimbraIcon: String {
     case calendar
     case check
     case clip
+    case clipboard
     case clock
     case code
     case compose
@@ -25,8 +26,10 @@ nonisolated enum NimbraIcon: String {
     case crescent
     case done
     case down
+    case download
     case draft
     case eye
+    case eyeOff = "eye-off"
     case file
     case folder
     case forward
@@ -42,6 +45,7 @@ nonisolated enum NimbraIcon: String {
     case loader
     case key
     case lock
+    case lockOpen = "lock-open"
     case mail
     case mailDot = "mail-dot"
     case mailOpen = "mail-open"
@@ -54,6 +58,7 @@ nonisolated enum NimbraIcon: String {
     case pen
     case pencil
     case plus
+    case power
     case quote
     case reload
     case replyAll = "reply-all"
@@ -62,6 +67,10 @@ nonisolated enum NimbraIcon: String {
     case search
     case settings
     case send
+    case shield
+    case shieldAlert = "shield-alert"
+    case shieldCheck = "shield-check"
+    case shieldX = "shield-x"
     case sidebar
     case sort
     case sparkles
@@ -76,6 +85,7 @@ nonisolated enum NimbraIcon: String {
     case up
     case user
     case updown
+    case upload
     case users
     case wifiOff = "wifi-off"
     case x

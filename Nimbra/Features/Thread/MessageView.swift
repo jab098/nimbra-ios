@@ -19,6 +19,8 @@ struct MessageView: View {
     let open: (URL) -> Void
     /// Shows a downloaded attachment in Quick Look.
     let preview: (URL) -> Void
+    /// Opens a page of Settings over the thread: a key to compare, or the account's Security.
+    let settings: (SettingsRoute) -> Void
     /// Shown in full, or folded to its line (the iPhone's conversation).
     var isOpen = true
     /// Folds or opens it; nil for a message alone, which does not fold.
@@ -30,6 +32,13 @@ struct MessageView: View {
     @State private var showsDetails = DemoLaunch.string("ThreadState") == "details"
     /// It has been open: its body stays laid out, folded or not.
     @State private var wasOpen = false
+    // MARK: Signing and encrypting
+    @State private var showsSecurity = false
+    /// The key to compare once the Security sheet has closed: one sheet at a time.
+    @State private var comparing: String?
+    /// The attached keys added from here, by attachment.
+    @State private var addedKeys: Set<String> = []
+    @State private var isAddingKey = false
     /// The mail view has its height (the HTML has loaded).
     @State private var htmlIsReady = false
 
@@ -62,6 +71,7 @@ struct MessageView: View {
     private var fullBody: some View {
         let shown = isOpen && bodyIsReady
         return VStack(alignment: .leading, spacing: 0) {
+            seals
             details
             VStack(alignment: .leading, spacing: 14) {
                 bodyParts
@@ -90,7 +100,7 @@ struct MessageView: View {
     /// from none to its own and clipped, so the text under it slides down with it rather
     /// than the card sliding over the header.
     private var details: some View {
-        MessageDetails(message: message, thread: thread)
+        MessageDetails(message: message, thread: thread, showsPicture: showsPicture)
             .padding(.bottom, 14)
             // Its own height always, the frame cutting it short.
             .fixedSize(horizontal: false, vertical: true)
@@ -99,6 +109,11 @@ struct MessageView: View {
             .clipped()
             .allowsHitTesting(showsDetails)
             .accessibilityHidden(!showsDetails)
+    }
+
+    /// Whether the sender has a picture rather than initials; read again as the details open.
+    private var showsPicture: Bool {
+        app.pictures.hasPicture(address: message.from.email, authenticity: message.authenticity, ownCopy: message.ownCopy)
     }
 
     @ViewBuilder
@@ -112,11 +127,86 @@ struct MessageView: View {
                 Task { await app.alwaysLoadImages(choice, for: message) }
             }
         }
-        content
-            .environment(\.mailTextScale, app.preferences.textSize.scale)
-        ForEach(message.attachments, id: \.self) { file in
-            AttachmentChip(attachment: file, thread: thread, preview: preview)
+        if let changed = changedKey {
+            ChangedKeyNotice(address: message.from.email) { settings(.key(changed)) }
         }
+        if app.preferences.attachmentsAbove {
+            FilesAbove(files: message.attachments, thread: thread, preview: preview)
+        }
+        if message.isLocked {
+            locked
+        } else {
+            content
+                .environment(\.mailTextScale, app.preferences.textSize.scale)
+        }
+        if !app.preferences.attachmentsAbove {
+            ForEach(message.attachments, id: \.self) { file in
+                AttachmentChip(attachment: file, thread: thread, preview: preview)
+            }
+        }
+        if let file = offeredKey {
+            KeyNotice(
+                icon: .key, text: Text("This message has an OpenPGP key attached. Add it to write to its owner encrypted."),
+                button: "Add key"
+            ) { addKey(file) }
+                .disabled(isAddingKey)
+        }
+    }
+
+    // MARK: Signing and encrypting
+
+    /// What its signature and its encryption came to, under its sender.
+    @ViewBuilder
+    private var seals: some View {
+        if let security = message.security, !security.seals.isEmpty {
+            MessageSeals(security: security) { showsSecurity = true }
+                .padding(.bottom, 14)
+                .sheet(isPresented: $showsSecurity, onDismiss: compareKey) {
+                    SecuritySheet(security: security) { fingerprint in
+                        comparing = fingerprint
+                        showsSecurity = false
+                    }
+                }
+        }
+    }
+
+    /// Why it could not be decrypted, in place of its body, and the account's Security.
+    private var locked: some View {
+        let scheme = message.security?.scheme ?? .openPgp
+        return KeyNotice(icon: .lock, text: Text(verbatim: Seal.locked.detail(scheme)), button: "Security") {
+            settings(.security(thread.account))
+        }
+    }
+
+    /// The fingerprint of the key it was signed with, when that took another's place.
+    private var changedKey: String? {
+        guard let security = message.security, security.signerKeyChanged, security.scheme == .openPgp else { return nil }
+        return security.signature?.signer?.fingerprint
+    }
+
+    /// An OpenPGP key attached to it, until it is added: offered to an account that writes
+    /// encrypted itself.
+    private var offeredKey: Attachment? {
+        guard app.accountKeys[thread.account]?.security.hasOpenpgpKey == true else { return nil }
+        return message.attachments.first { file in
+            isOpenpgpKeyFile(mime: file.mime) && file.size.converted(to: .bytes).value <= Double(KeyFile.limit)
+                && !addedKeys.contains(file.attachmentID)
+        }
+    }
+
+    private func addKey(_ file: Attachment) {
+        guard !isAddingKey else { return }
+        isAddingKey = true
+        Task {
+            if await app.addAttachedKey(file, account: thread.account) { addedKeys.insert(file.attachmentID) }
+            isAddingKey = false
+        }
+    }
+
+    private func compareKey() {
+        guard let fingerprint = comparing else { return }
+        comparing = nil
+        settings(.key(fingerprint))
     }
 
     /// The sender and, open, who it went to under them; folded, the start of its text
@@ -133,6 +223,8 @@ struct MessageView: View {
                         .foregroundStyle(isOpen ? Color.textPrimary : Color.textSecondary)
                         .scaleEffect(isOpen ? 1 : Self.lineScale, anchor: .leading)
                         .layoutPriority(1)
+                    // The name yields its room to it.
+                    if message.isDraft { DraftChip().layoutPriority(2) }
                     if !isOpen {
                         Text(verbatim: message.preview)
                             .nimbraText(.subhead)
@@ -248,6 +340,34 @@ struct MessageView: View {
         return names.count > 2
             ? String(localized: "to \(shown) and \(names.count - 2) more")
             : String(localized: "to \(shown)")
+    }
+}
+
+/// A message's files over its text (Settings › Appearance › Show attachments): the first few,
+/// and the rest a tap away, so the text is not pushed off the screen.
+private struct FilesAbove: View {
+    let files: [Attachment]
+    let thread: MailThread.ID
+    let preview: (URL) -> Void
+    @State private var showsAll = false
+
+    private static let shownAtFirst = 2
+
+    var body: some View {
+        let shown = showsAll ? files : Array(files.prefix(Self.shownAtFirst))
+        let more = files.count - shown.count
+        ForEach(shown, id: \.self) { file in
+            AttachmentChip(attachment: file, thread: thread, preview: preview)
+        }
+        if more > 0 {
+            Button {
+                withAnimation(.smooth(duration: 0.3)) { showsAll = true }
+            } label: {
+                ChipLabel(title: Text("+\(more) more"), icon: .clip, isSelected: false)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Show \(more) more attachments"))
+        }
     }
 }
 

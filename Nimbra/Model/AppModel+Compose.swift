@@ -32,6 +32,7 @@ extension AppModel {
             // One composer at a time: what was open is kept as a draft.
             close(open)
         }
+        composer.isClosed = false
         self.composer = composer
     }
 
@@ -43,6 +44,7 @@ extension AppModel {
         get { composer }
         set {
             if let newValue {
+                newValue.isClosed = false
                 composer = newValue
             } else if let composer {
                 close(composer)
@@ -56,10 +58,19 @@ extension AppModel {
         if self.composer?.id == composer.id { self.composer = nil }
         draftSaves.removeValue(forKey: composer.id)?.cancel()
         guard !composer.isSending else { return }
+        composer.isClosed = true
+        // Turning its account off waits for this save.
+        let closing = UUID()
+        closingComposers[closing] = composer
         Task {
             if composer.isDirty, composer.hasContent { await saveDraft(composer) }
             // A save still out finishes first, so Drafts lists what it saved.
             while composer.isSaving { try? await clock.sleep(.milliseconds(200)) }
+            // Not saved: it is kept until it can be, or comes back to be fixed
+            // (`AppModel+HeldDrafts`).
+            await keepUnsaved(composer)
+            closingComposers[closing] = nil
+            showUnsaved()
             guard composer.draftID != nil else { return }
             await refreshDrafts(composer.from)
         }
@@ -78,9 +89,12 @@ extension AppModel {
         if self.composer?.id == composer.id { self.composer = nil }
         draftSaves.removeValue(forKey: composer.id)?.cancel()
         composer.resave = false
+        unsavedComposers.removeAll { $0.id == composer.id }
+        forgetHeld(composer)
         Task {
             // A save that is out finishes first, so its draft is the one deleted.
             while composer.isSaving { try? await clock.sleep(.milliseconds(200)) }
+            showUnsaved()
             guard let draft = composer.draftID else { return }
             forgetDraft(draft)
             let account = composer.from
@@ -101,6 +115,10 @@ extension AppModel {
     func composerChanged(_ composer: Composer) {
         composer.changed()
         composer.notice = nil
+        composer.foundKeys = false
+        composer.dropStaleBlock()
+        // Its page's last words came after it closed: saved now, not after a pause.
+        guard !composer.isClosed else { return close(composer) }
         let pause: Duration = composer.files.isEmpty && composer.kept.isEmpty ? .milliseconds(2500) : .seconds(10)
         draftSaves[composer.id]?.cancel()
         draftSaves[composer.id] = Task { [clock] in
@@ -110,7 +128,9 @@ extension AppModel {
     }
 
     /// Saves the composer's message to its account's Drafts, new or over its draft.
-    /// `explicit` saves even what has not changed (Send later needs the draft).
+    /// `explicit` saves even what has not changed (Send later needs the draft). One that asks
+    /// to be signed or encrypted is saved so or not at all, and never before what its account
+    /// asks for is known.
     func saveDraft(_ composer: Composer, explicit: Bool = false) async {
         guard !composer.isSending else { return }
         if composer.isSaving {
@@ -120,12 +140,28 @@ extension AppModel {
         guard explicit || (composer.isDirty && composer.hasContent) else { return }
         composer.isSaving = true
         composer.resave = false
+        composer.saveRefused = nil
+        if let error = await ensureProtection(composer) {
+            composer.isSaving = false
+            handle(error, account: composer.from, report: false)
+            composer.saveRefused = error
+            composer.notice = Self.draftNotSaved(error)
+            return
+        }
         let account = composer.from
         let message = composer.outgoing
         let draftID = composer.draftID
         let edits = composer.edits
-        let saved = await engine(for: account) {
-            try $0.saveDraft(accountId: account, draftId: draftID, message: message)
+        var saved: SavedDraft?
+        do throws(MailError) {
+            guard let host else { throw .notFound }
+            saved = try await host.call { try $0.saveDraft(accountId: account, draftId: draftID, message: message) }
+        } catch {
+            handle(error, account: account, report: false)
+            composer.saveRefused = error
+            // Said at once when it is about its protection; anything else is tried again as
+            // it changes, and said if the message closes unsaved (`keepUnsaved`).
+            if message.protection != nil, error != .offline { composer.notice = Self.draftNotSaved(error) }
         }
         composer.isSaving = false
         if let saved {
@@ -141,6 +177,7 @@ extension AppModel {
                 composer.savedEdits = max(composer.savedEdits, edits)
                 composer.inDraftsAt = clock.now()
                 followDraft(saved, of: composer)
+                if !composer.isDirty { forgetHeld(composer) }
             }
         }
         if composer.resave, !composer.isSending {
@@ -216,6 +253,8 @@ extension AppModel {
         let oldStart = await startingSignature(for: old, alias: oldAlias)
         composer.alias = alias
         composer.from = account
+        // MARK: Protection: before anything waits, so no save goes by the old account's.
+        if old != account { composer.leaveSecurityBehind() }
         if composer.signature?.isEdited != true, composer.signature == nil || composer.signature?.id == oldStart?.id {
             composer.signature = await startingSignature(for: account, alias: alias)
         }
@@ -224,6 +263,7 @@ extension AppModel {
             return
         }
         composer.followReplyHome(from: old)
+        composer.applyAlwaysBcc(self.account(account)?.alwaysBcc ?? [])
         if let draft = composer.draftID, !composer.isSaving {
             // Its draft moves with it: out of the old account's Drafts.
             composer.draftID = nil
@@ -232,6 +272,7 @@ extension AppModel {
             Task { await engine(for: old) { try $0.deleteDraft(accountId: old, draftId: draft) } }
         }
         composerChanged(composer)
+        await startProtected(composer)
     }
 
     /// The account's signatures (Settings makes them). Disk.
@@ -303,11 +344,13 @@ extension AppModel {
     }
 
     func removeFile(_ id: Composer.File.ID, from composer: Composer) {
+        if composer.files.contains(where: { $0.id == id && $0.isOwnKey }) { composer.wantsKey = false }
         composer.files.removeAll { $0.id == id }
         composerChanged(composer)
     }
 
     func removeKept(_ attachment: AttachmentInfo, from composer: Composer) {
+        if composer.isOwnKey(attachment) { composer.wantsKey = false }
         composer.kept.removeAll { $0 == attachment }
         composerChanged(composer)
     }
