@@ -93,6 +93,10 @@ struct ComposeView: View {
         .presentationBackground(Color.surfaceRaised)
         // Sent or deleted from another device while it is open: said under the fields.
         .task(id: composer.id) { await app.watchDraft(composer) }
+        // What its account's new messages ask for: read as it opens, and again if that failed.
+        .task(id: composer.from) {
+            if !composer.from.isEmpty, composer.defaultsOf != composer.from { await app.startProtected(composer) }
+        }
         .sheet(isPresented: $isEditingAddresses) {
             NavigationStack {
                 AddressesView(accountID: composer.from)
@@ -100,6 +104,7 @@ struct ComposeView: View {
                         switch route {
                         case .newAddress(let account): NewAddressView(accountID: account)
                         case .address(let account, let address): AddressView(accountID: account, address: address)
+                        case .alwaysBcc(let account): AlwaysBccView(accountID: account)
                         default: EmptyView()
                         }
                     }
@@ -113,9 +118,7 @@ struct ComposeView: View {
         }
         .task(id: query) { await suggest() }
         .onAppear(perform: setUp)
-        .onChange(of: composer.signature) {
-            editor.showSignature(composer.signature?.html, edited: composer.signature?.isEdited == true)
-        }
+        .onChange(of: composer.signature) { showSignature() }
         .confirmationDialog("Save this draft?", isPresented: $isClosing, titleVisibility: .visible) {
             Button("Save draft") {
                 composer.isKeptDraft = true
@@ -180,6 +183,11 @@ struct ComposeView: View {
                             withAnimation(.smooth(duration: 0.2)) { scroll.scrollTo(field, anchor: .center) }
                         }
                     }
+                    // So does what stopped the message, as it comes up.
+                    .onChange(of: composer.block?.id) { _, block in
+                        guard block != nil else { return }
+                        withAnimation(.smooth(duration: 0.2)) { scroll.scrollTo(Self.protectionCard, anchor: .center) }
+                    }
                     .onChange(of: layout.fieldsHeight) {
                         if let field = focus { scroll.scrollTo(field, anchor: .center) }
                     }
@@ -203,7 +211,7 @@ struct ComposeView: View {
     private var fields: some View {
         @Bindable var composer = composer
         return VStack(spacing: 0) {
-            FromField(account: fromAccount, alias: composer.alias, isPicking: isPickingFrom) {
+            FromField(account: fromAccount, alias: composer.alias, isPicking: isPickingFrom, composer: composer) {
                 focus = nil
                 withAnimation(.smooth(duration: 0.2)) { isPickingFrom.toggle() }
             }
@@ -219,6 +227,7 @@ struct ComposeView: View {
                     }
                     .id(Focus.recipients(.bcc))
             }
+            protection
             ComposeField(label: "Subject", tap: { focus = .subject }) {
                 TextField(text: $composer.subject, prompt: Text(verbatim: "")) { Text("Subject") }
                     .nimbraText(.subheadMedium)
@@ -239,6 +248,21 @@ struct ComposeView: View {
             }
         }
     }
+
+    /// Why it was not sent as it asks, until the person decides, or that the keys were found.
+    @ViewBuilder
+    private var protection: some View {
+        if let block = composer.block {
+            ProtectionCard(composer: composer, block: block)
+                .id(Self.protectionCard)
+        } else if composer.foundKeys {
+            NoticeRow(icon: .shieldCheck, iconColor: .accentMint, text: Text("Found the keys. You can send it encrypted now."))
+                .padding(.horizontal, 4)
+                .id(Self.protectionCard)
+        }
+    }
+
+    private nonisolated static let protectionCard = "protection"
 
     // MARK: Parts
 
@@ -478,7 +502,7 @@ struct ComposeView: View {
         }
         editor.ready = {
             editor.load(html: composer.written, quoted: composer.quoted, focus: false)
-            editor.showSignature(composer.signature?.html, edited: composer.signature?.isEdited == true)
+            showSignature()
         }
         if composer.to.isEmpty && composer.kind != .draft {
             focus = .recipients(.to)
@@ -491,6 +515,22 @@ struct ComposeView: View {
         default: break
         }
         #endif
+    }
+
+    /// Shows the signature in the page, its own pictures read from the device first: the
+    /// composer keeps their addresses, which the engine sends as pictures.
+    private func showSignature() {
+        let signature = composer.signature
+        guard let html = signature?.html, html.contains(SignaturePictures.scheme) else {
+            editor.showSignature(signature?.html, edited: signature?.isEdited == true)
+            return
+        }
+        Task {
+            let shown = await app.signatureShown(html)
+            // Another one was chosen while they were read.
+            guard composer.signature == signature else { return }
+            editor.showSignature(shown, edited: signature?.isEdited == true)
+        }
     }
 
     private func startLink() {

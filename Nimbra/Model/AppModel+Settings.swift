@@ -10,7 +10,13 @@ extension AppModel {
     @discardableResult
     func loadPreferences() async -> Bool {
         guard let read = await engine(work: { $0.preferences() }) else { return false }
+        let grouped = preferences.conversations
         preferences = read
+        // Changed elsewhere (a settings backup): the lists follow.
+        if grouped != read.conversations {
+            forgetRows()
+            if phase == .signedIn { Task { await showInbox() } }
+        }
         return true
     }
 
@@ -31,6 +37,7 @@ extension AppModel {
             readingOptions.readerImages = preferences.readerImages
             readerImagesFlipped = []
         }
+        if keyPath as AnyKeyPath == \Preferences.conversations { await rowsChanged() }
         if keyPath as AnyKeyPath == \Preferences.badgeAllFolders, preferences.badgeAllFolders {
             // Counted at once, so the badge has them before the next check for mail.
             for account in accounts.map(\.id) { await countUnreadElsewhere(account) }
@@ -82,7 +89,7 @@ extension AppModel {
     @discardableResult
     func removeAccountInSettings(_ id: Account.ID) async -> Bool {
         await removeAccount(id)
-        let removed = !accounts.contains { $0.id == id }
+        let removed = !allAccounts.contains { $0.id == id }
         if removed {
             signatures[id] = nil
             if accounts.isEmpty { showsSettings = false }
@@ -97,9 +104,15 @@ extension AppModel {
         showsSettings = false
     }
 
-    /// The Settings sheet went away.
+    /// The Settings sheet went away. A message that could not be saved there
+    /// (`unsavedComposers`) is shown again.
     func settingsClosed() {
-        guard addsAccountAfterSettings else { return }
+        guard addsAccountAfterSettings else {
+            showUnsaved()
+            // Its account may have a key now, or none any more.
+            if let composer { Task { await loadSecurity(composer) } }
+            return
+        }
         addsAccountAfterSettings = false
         addingAccount = .providers
     }

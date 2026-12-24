@@ -26,8 +26,13 @@ final class AppModel {
 
     // MARK: Accounts
 
-    /// The accounts on this device, in the engine's order.
-    var accounts: [Account] = []
+    /// Every account on this device, in the engine's order, those turned off too: for
+    /// Settings, and for what an account keeps by its id. Anything that opens an account
+    /// uses `accounts`.
+    var allAccounts: [Account] = []
+    /// The accounts turned on, in the engine's order. The engine refuses a call that opens
+    /// one turned off, and keeps at least one on.
+    var accounts: [Account] { allAccounts.filter { !$0.isOff } }
     /// The account the inbox shows. Another one starts at its whole Inbox.
     var accountID: Account.ID? {
         didSet {
@@ -37,6 +42,8 @@ final class AppModel {
     }
     /// Accounts whose sign-in is gone (`MailError.signedOut`): they need signing in again.
     var signedOut: Set<Account.ID> = []
+    /// Accounts being turned off or on: their switch waits.
+    var switchingAccounts: Set<Account.ID> = []
     /// A sign-in is under way (the provider's page, then the engine finishing it).
     var isSigningIn = false
 
@@ -57,11 +64,14 @@ final class AppModel {
     /// every-account load started before keeps nothing it brings, so one Space's All
     /// inboxes never shows in another.
     @ObservationIgnored var spaceGeneration = 0
+    /// Bumped when rows become conversations or single messages (`forgetRows`): a listing
+    /// started before keeps nothing it brings.
+    @ObservationIgnored var rowsGeneration = 0
 
     // MARK: Mailboxes
 
-    /// The split inbox category shown, for an account that has the split inbox; nil is the
-    /// whole Inbox, the first chip and the one shown at first (02 · Inbox, as on the Mac).
+    /// The inbox category picked; nil is the whole Inbox, the first chip and the one shown at
+    /// first (02 · Inbox, as on the Mac). Shown while the inbox has it (`shownSplit`).
     var split: SplitCategory? {
         didSet { keepPlace() }
     }
@@ -71,6 +81,12 @@ final class AppModel {
     @ObservationIgnored var isPlaceRestored = false
     /// The listings loaded so far, by account and mailbox.
     var listings: [ListingKey: Listing] = [:]
+    /// How each account's inbox is divided, as last read (`AppModel+Categories`).
+    var categories: [Account.ID: InboxCategories] = [:]
+    /// Accounts whose categories were chosen on this device: they read as the Mac names them.
+    var chosenCategories: Set<Account.ID> = []
+    /// Where `chosenCategories` is kept.
+    @ObservationIgnored var categoryStore = CategoryStore()
     /// Threads that left a listing here and are kept out of what it brings back, until
     /// the server's listing agrees (`AppModel+Left`).
     @ObservationIgnored var left: [LeftListing] = []
@@ -83,6 +99,9 @@ final class AppModel {
     var mailboxes: [Account.ID: [MailboxEntry]] = [:]
     /// Unread threads by account, then label id ("INBOX", "CATEGORY_PERSONAL", a label's id).
     var unread: [Account.ID: [String: Int]] = [:]
+    /// Each Microsoft account's shared mailboxes' folders, as its server last listed them
+    /// (`refreshLabels`): the engine keeps them out of the account's own mailboxes.
+    var sharedFolders: [Account.ID: [SharedFolder]] = [:]
     /// Threads snoozed or set as reminders, by account, soonest first.
     var snoozedThreads: [Account.ID: [MailThread]] = [:]
     /// Threads opened in full (their messages read), by id.
@@ -123,6 +142,18 @@ final class AppModel {
     @ObservationIgnored var bulkBatchSize = 100
     /// Pending draft saves, by composer (debounced; `AppModel+Compose`).
     @ObservationIgnored var draftSaves: [Composer.ID: Task<Void, Never>] = [:]
+    /// Composers closed whose last save is not done, by closing (`close`).
+    @ObservationIgnored var closingComposers: [UUID: Composer] = [:]
+    /// Closed composers whose save failed (they cannot be protected as they ask, offline, their
+    /// account being turned off): kept so nothing written is lost, and shown again once
+    /// nothing else is written and Settings is closed (`keepUnsaved`, `turnAccountOff`).
+    @ObservationIgnored var unsavedComposers: [Composer] = []
+    /// Closed messages kept on this iPhone until they can be saved to Drafts, and where they
+    /// are on disk (`AppModel+HeldDrafts`).
+    @ObservationIgnored var heldDrafts: [Composer] = []
+    @ObservationIgnored var heldDraftStore = HeldDraftStore.app
+    /// What earlier runs kept was all read.
+    @ObservationIgnored var areHeldDraftsRestored = false
     /// Drafts saved here, by every thread Drafts may list them under: Gmail puts a draft
     /// that is not a reply in a new thread at every save, so its row opens it by its draft
     /// id, which stays the same (`AppModel+ComposeHooks.openDraft`).
@@ -149,6 +180,9 @@ final class AppModel {
     var queuedChanges: [Account.ID: Int] = [:]
     /// Send later, by account, soonest first.
     var scheduledSends: [Account.ID: [ScheduledSend]] = [:]
+    /// Send later messages that were due and cannot be protected as they ask, to tell of
+    /// (`AppModel+HeldSends`).
+    var heldSends: [HeldSend] = []
     /// Accounts whose earlier run's unsent mail was picked up (`unsent`) in this run.
     @ObservationIgnored var pickedUp: Set<Account.ID> = []
     /// When each IMAP account last filed the Sent copies it kept (`fileSentCopies`), and
@@ -197,6 +231,15 @@ final class AppModel {
     /// Each account's signatures, as last read (`loadSignatures`).
     var signatures: [Account.ID: [SignatureInfo]] = [:]
 
+    // MARK: Keys and certificates (`AppModel+Keys`)
+
+    /// What each account signs and encrypts with, as last read (`loadKeys`): nothing secret.
+    var accountKeys: [Account.ID: AccountKeys] = [:]
+    /// Why an account's keys could not be read, in words: it is never shown as one without.
+    var keysRefused: [Account.ID: String] = [:]
+    /// People's OpenPGP keys, the accounts' own aside; nil until read (`loadKeyBook`).
+    var keyBook: [KnownOpenPgpKey]?
+
     // MARK: Mailboxes · All inboxes, labels, blocking, search
 
     /// Total threads by account, then label id ("DRAFT" for Drafts' count).
@@ -212,6 +255,9 @@ final class AppModel {
     /// How many of each account's threads an every-account mailbox lists (Starred, Sent…),
     /// growing a page at a time as All inboxes does.
     @ObservationIgnored var everyPerAccount: [Mailbox: UInt32] = [:]
+    /// Where each account's next page starts in an every-account list of messages, for those
+    /// that have more (`AppModel+Messages`).
+    @ObservationIgnored var everyMessagesNext: [Mailbox: [Account.ID: String]] = [:]
 
     // MARK: Mailboxes · paperclips (`AppModel+AttachmentFlags`)
 
@@ -263,6 +309,15 @@ final class AppModel {
     @ObservationIgnored var avatarSourcesEdits = 0
     /// Senders' pictures for the avatars on screen.
     let pictures = SenderPictures()
+    /// The colours picked behind people's initials (`AvatarColors`).
+    let avatarColors = AvatarColors()
+
+    // MARK: Links
+
+    /// The email link being looked for (`openMessageLink`).
+    @ObservationIgnored var openingLink: Task<Void, Never>?
+    /// The link that started the app, until its accounts are listed.
+    @ObservationIgnored var waitingLink: URL?
 
     // MARK: People
 
@@ -294,8 +349,9 @@ final class AppModel {
     var notificationPermission: NotificationPermission = .notAsked
     /// 16 · Ask is up: the first new mail came while Nimbra had never asked.
     var isAskingForNotifications = false
-    /// Accounts whose new mail and snoozes do not notify (the per-account switches).
-    var notificationsMuted: Set<Account.ID> = []
+    /// Accounts whose new mail and snoozes do not notify (the per-account switches, which
+    /// the engine keeps).
+    var notificationsMuted: Set<Account.ID> { Set(allAccounts.filter(\.isMuted).map(\.id)) }
     /// The sound a notification plays (Settings › Notifications › Notification sound).
     var notificationSoundOption: NotificationSoundOption = .nimbraChime
     /// The thread a tapped notification opens, until the Inbox has pushed it (`InboxView`).
@@ -309,6 +365,8 @@ final class AppModel {
     /// backup: the screens' `@AppStorage`, and the notification store's too. Tests set a
     /// suite of their own, the same as `notificationStore`'s.
     @ObservationIgnored var deviceDefaults = UserDefaults.standard
+    /// The app is in front (`RootView`): what it has to say is said there.
+    @ObservationIgnored var isInFront = false
     /// Checks read and advance each account's notification cursor one at a time.
     @ObservationIgnored var mailCheckGates: [Account.ID: MailCheckGate] = [:]
     var isCheckingMail: Bool { mailCheckGates.values.contains(where: \.isHeld) }
@@ -358,7 +416,10 @@ final class AppModel {
         self.host = host
         makeHost = { host }
         systemContacts = contacts
+        // Nothing of it in the app's own folder; a test hands one of its own.
+        heldDraftStore = .nowhere
         pictures.attach(host)
+        avatarColors.attach(host)
         systemContacts.attach(host)
         followSystemContacts()
     }
@@ -381,6 +442,7 @@ final class AppModel {
         app.placeStore = .nowhere
         app.spacePlaces = .nowhere
         app.firstSyncStore = .nowhere
+        app.categoryStore = .nowhere
         // MARK: Push: the sample accounts are not pushed; nothing in the Keychain.
         app.pushStore = PushStore(defaults: UserDefaults(suiteName: "sample.push") ?? .standard, secrets: MemorySecrets())
         app.notificationLedger = NotificationLedger(defaults: UserDefaults(suiteName: "sample.push") ?? .standard)
@@ -397,14 +459,19 @@ final class AppModel {
         } catch {
             alert = error
             phase = .welcome
+            waitingLink = nil
             return
         }
         let place = restoreAccount()
+        // Whether the lists are of conversations or of messages.
+        await loadPreferences()
         await reloadAccounts()
+        await restoreHeldDrafts()
         phase = accounts.isEmpty ? .welcome : .signedIn
         // Gmail's Send mail as addresses and JMAP identities, for From, while the inbox comes up.
         Task { await refreshListedAliases() }
         restoreSplit(place)
+        openWaitingLink()
         await showInbox()
     }
 
@@ -427,6 +494,7 @@ final class AppModel {
             if host == nil {
                 host = opened
                 pictures.attach(opened)
+                avatarColors.attach(opened)
                 systemContacts.attach(opened)
             }
         case .failure(let error): throw error
@@ -500,4 +568,7 @@ nonisolated struct Listing: Equatable, Sendable {
     var isListed: Bool { isFresh || isKept }
     var isRefreshing = false
     var isLoadingMore = false
+    /// Never listed, and it could not be now: messages listed one by one are not kept on the
+    /// device, so there is nothing to show.
+    var isUnavailable = false
 }
