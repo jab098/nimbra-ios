@@ -96,7 +96,7 @@ extension AppModel {
 
     /// A later response replaces the part of the account it covered. An earlier one may
     /// still contribute older rows beyond that part, for example when loading more.
-    private func mergeInboxPart(_ account: Account.ID, rows: [MailThread], more: Bool, revision: Int, cached: [MailThread] = [], into listing: inout Listing) {
+    private func mergeInboxPart(_ account: Account.ID, rows: [MailThread], more: Bool, revision: Int, cached: [MailThread]? = nil, into listing: inout Listing) {
         let old = listing.threads.filter { $0.id.account == account }
         let newer = allInboxesParts[account].flatMap { $0.revision > revision ? $0 : nil }
         let part = AllInboxesPart(revision: revision, oldest: rows.last?.date, hasMore: more)
@@ -117,12 +117,17 @@ extension AppModel {
                 }
             }
         } else if latest.hasMore {
-            let known = Set(updated.map(\.id))
-            updated += old.filter { row in
-                !known.contains(row.id) && (latest.oldest.map { row.date <= $0 } ?? true)
+            if let cached {
+                // A merged page keeps its cached tail only where the two ranges meet.
+                let known = Set(old.map(\.id))
+                let listed = old + cached.filter { !known.contains($0.id) }
+                updated += Self.olderThan(rows, listed: listed, whole: false)
+            } else {
+                let known = Set(updated.map(\.id))
+                updated += old.filter { row in
+                    !known.contains(row.id) && (latest.oldest.map { row.date <= $0 } ?? true)
+                }
             }
-            let listed = Set(updated.map(\.id))
-            updated += Self.olderThan(rows, listed: cached, whole: false).filter { !listed.contains($0.id) }
         }
         if newer == nil { allInboxesParts[account] = part }
         let kept = keepingOutLeft(updated.sorted { $0.date > $1.date }, in: .allInboxes,
