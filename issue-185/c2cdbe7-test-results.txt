@@ -1,0 +1,35 @@
+PR #189 — local full-suite verification
+Tested commit: c2cdbe78840f85ba426cee007b1e7f8690ab6f29
+Upstream main: 070bcb67ca7f900b9bd58f3cc4c7954db1312664
+NimbraCore: 0.1.119 (published dependency pinned by project.yml)
+Xcode 27.3 (27C47), macOS 27.0.1, arm64
+Fresh iPhone 18 Pro simulator, iOS 27.3 (24C64), isolated sample/test data
+
+Merged current upstream main to resolve conflicts while preserving encrypted notification preview withholding and the background outbox flag.
+Initial merged build reported an actor-isolation error at the async let argument. Capturing the foreground state on the main actor before starting the async work fixed compilation.
+
+Commands:
+  export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+  xcodegen
+  xcodebuild -project Nimbra.xcodeproj -scheme Nimbra \
+    -destination "platform=iOS Simulator,id=<fresh-simulator-UUID>" \
+    CODE_SIGN_IDENTITY=- test
+
+XcodeGen: succeeded
+xcodebuild: exit 0
+xcresulttool summary: 828 passed, 0 failed, 0 skipped, 0 expected failures
+
+Selected raw Swift Testing results:
+✔ Test aBackgroundCheckDuringAnExistingCheckFindsTheNewArrival() passed after 3.026 seconds.
+✔ Test aCancelledWaitingCheckLetsTheNextRequestRun() passed after 0.001 seconds.
+✔ Test aWaitingRequestCanExpireWithoutBlockingTheNextCheck() passed after 0.021 seconds.
+✔ Test accountChecksDoNotBlockATargetedCheckOfAnotherAccount() passed after 0.512 seconds.
+✔ Test waitingForACheckDoesNotStarveBackgroundOutboxWork() passed after 0.507 seconds.
+✔ Suite MailCheckTests passed after 4.069 seconds.
+✔ Test run with 828 tests in 79 suites passed after 16.203 seconds.
+
+** TEST SUCCEEDED **
+
+The previous hosted CI job on 6994459 was cancelled without a runner assignment or any executed steps.
+https://github.com/nimbra-mail/ios/actions/runs/51388908455/job/158777987603
+The tested branch contains the current upstream main; git diff --check passed.
