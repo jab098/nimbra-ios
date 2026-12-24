@@ -1,0 +1,34 @@
+PR #190 — local full-suite verification
+Tested commit: 43d470725b47e440c3917690f8505ecb21f7881c
+Upstream main: 070bcb67ca7f900b9bd58f3cc4c7954db1312664
+NimbraCore: 0.1.119 (published dependency pinned by project.yml)
+Xcode 27.3 (27C47), macOS 27.0.1, arm64
+Fresh iPhone 18 Pro simulator, iOS 27.3 (24C64), isolated sample/test data
+
+Commands:
+  export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+  xcodegen
+  xcodebuild -project Nimbra.xcodeproj -scheme Nimbra \
+    -destination "platform=iOS Simulator,id=<fresh-simulator-UUID>" \
+    CODE_SIGN_IDENTITY=- test
+
+XcodeGen: succeeded
+xcodebuild: exit 0
+xcresulttool summary: 830 passed, 0 failed, 0 skipped, 0 expected failures
+
+Selected raw Swift Testing results:
+✔ Test aSlowAccountDoesNotPreventAnotherAccountNotifyingWithinTheBudget() passed after 1.022 seconds.
+✔ Test theCursorRemainsAtThePreviousCheckIfTheNotificationCannotBePosted() passed after 0.013 seconds.
+✔ Test aRefusedPostDoesNotStopOrRepeatTheOtherNotifications(refused:) with 2 test cases passed after 0.022 seconds.
+✔ Test newMailInAnAlreadyNotifiedThreadCanStillNotifyDuringARetry() passed after 0.010 seconds.
+✔ Test anAcceptedSummaryIsRetriedOnlyIfItsMailChanges(changed:) with 2 test cases passed after 0.103 seconds.
+✔ Test aRefusedNotificationStillRefreshesTheAllFoldersBadge() passed after 0.010 seconds.
+✔ Test anExpiredFeedCommitsItsCursorBeforeRefreshingTheInbox() passed after 0.011 seconds.
+✔ Suite IMAPBackgroundRefreshTests passed after 1.195 seconds.
+✔ Test run with 830 tests in 79 suites passed after 14.367 seconds.
+
+** TEST SUCCEEDED **
+
+GitHub-hosted CI job 159078243858 was cancelled without a runner assignment or any executed steps.
+https://github.com/nimbra-mail/ios/actions/runs/51476464971/job/159078243858
+PR title check passed. The branch contains the current upstream main; git diff --check passed.
