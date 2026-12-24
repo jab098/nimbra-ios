@@ -85,6 +85,31 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Gmail's verified "Send mail as" addresses as the account's aliases (typed ones
     /// stay); other providers list none. The account's aliases after it. Network (Gmail).
     func refreshAliases(accountId: String) throws -> [NimbraCore.Alias]
+    /// The addresses put in the Bcc of every message from the account (by the composer, not
+    /// the engine). What is not an address, or is there twice, is left out; the list kept. Disk.
+    func setAlwaysBcc(accountId: String, addresses: [String]) throws -> [String]
+    /// Stops using an account: every call that opens it is refused until it is turned on.
+    /// False when it is the last one on, or off already. `Invalid` while a message from it
+    /// is being sent. Disk.
+    func turnAccountOff(accountId: String) throws -> Bool
+    /// False when it was on already. Disk.
+    func turnAccountOn(accountId: String) throws -> Bool
+    /// A muted account still syncs, but notifies about nothing. Disk.
+    func muteAccount(accountId: String, muted: Bool) throws
+    /// Whether the account's new mail notifies: notifications are on, and neither it nor its
+    /// Space is muted, nor is it turned off. Memory only.
+    func notifiesAccount(accountId: String) -> Bool
+    /// The folder each job uses: the one chosen, and the server's own. The server's is known
+    /// once `labels` listed the folders. Gmail has only Archive. Opens the account; disk.
+    func roleFolders(accountId: String) throws -> [RoleFolder]
+    /// Uses a folder for a job, or (nil) the server's own again. One chosen for another job
+    /// leaves it. Gmail takes only Archive (a label archiving also adds). Disk.
+    func setRoleFolder(accountId: String, role: FolderRole, labelId: String?) throws
+    /// Opens a Microsoft 365 shared mailbox beside the account's own, once the server lets
+    /// it. `Invalid` with words when it cannot. Network.
+    func addSharedMailbox(accountId: String, address: String) throws
+    /// False when it was not there. Disk.
+    func removeSharedMailbox(accountId: String, address: String) throws -> Bool
 
     // MARK: Mailboxes
 
@@ -97,6 +122,8 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Several threads' rows, fresh, in the order given; nil for a thread gone from the
     /// account. Network.
     func threadSummaries(accountId: String, threadIds: [String]) throws -> [NimbraCore.ThreadRow?]
+    /// One thread's row, fresh. Network.
+    func threadSummary(accountId: String, threadId: String) throws -> NimbraCore.ThreadRow
     /// Network.
     func loadMore(accountId: String, mailbox: Mailbox, page: String) throws -> ThreadPage
     /// Whether a run of `mailbox`'s rows (as listed, newest first) has files attached, one
@@ -108,6 +135,34 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func counts(accountId: String, labelIds: [String]) throws -> [LabelCount]
     /// Network.
     func search(accountId: String, query: String, page: String?, limit: UInt32) throws -> ThreadPage
+
+    // MARK: Mailboxes · one row per message (`AppModel+Messages`)
+
+    /// A page of `mailbox`'s messages, one a row, newest first. Never kept on the device; a
+    /// page may be short, or empty with more behind it. Network.
+    func messagesPage(accountId: String, mailbox: Mailbox, page: String?, limit: UInt32) throws -> ThreadPage
+    /// `search`, one row per message. Network.
+    func searchMessages(accountId: String, query: String, page: String?, limit: UInt32) throws -> ThreadPage
+    /// Whether a run of a search's rows has files attached, as `attachmentFlags`: the ids
+    /// all conversations, or all messages. Network for Gmail.
+    func searchAttachmentFacts(accountId: String, query: String, threadIds: [String], newestMs: Int64) throws -> [AttachmentFacts]
+
+    // MARK: Mailboxes · inbox categories (`AppModel+Categories`)
+
+    /// How the account's inbox is divided, and the categories a sender can be put in. Memory only.
+    func inboxCategories(accountId: String) throws -> InboxCategories
+    /// Changes nothing on the server. Disk.
+    func setCategoryStyle(accountId: String, style: CategoryStyle) throws
+    /// Which of the inbox's new mail `checkForChanges` names. Disk.
+    func setImportantOnly(accountId: String, on: Bool) throws
+    /// Gmail only: from then on the engine moves automated mail to its category on Gmail
+    /// too. Off, what was moved stays where it is. Disk.
+    func setSortOnGmail(accountId: String, on: Bool) throws
+    /// The category a sender's mail always goes to; nil: what their mail says. Memory only.
+    func senderCategory(accountId: String, address: String) throws -> InboxCategory?
+    /// Keeps a sender's category (nil: automatic). On Gmail their conversations are asked
+    /// to be moved too, and a refusal is not reported. Network for Gmail.
+    func chooseSenderCategory(accountId: String, address: String, category: InboxCategory?) throws
 
     // MARK: Mailboxes · labels, blocking, All inboxes
 
@@ -164,6 +219,12 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// shows it with no check, `received` only on `pass`. Nil for anyone else. Disk.
     func ownPicture(address: String, held: MailHeld) -> OwnPicture?
 
+    /// The colour picked behind the initials of `address` (any case), one of
+    /// `colorPalette()`'s; nil for the one its address gives. Memory.
+    func avatarColor(address: String) -> String?
+    /// Picks that colour, or nil for the address's own. Disk.
+    func setAvatarColor(address: String, color: String?) throws
+
     // MARK: Apple Contacts
 
     /// Takes every card read from Contacts in place of those handed over before (the first
@@ -189,6 +250,12 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func cachedThread(accountId: String, threadId: String) throws -> NimbraCore.MailThread?
     /// Network.
     func readThread(accountId: String, threadId: String) throws -> NimbraCore.MailThread
+    /// One message, by the id of its own row (`isMessageRow`): the thread has it alone.
+    /// Never kept on the device. Network.
+    func readMessage(accountId: String, rowId: String) throws -> NimbraCore.MailThread
+    /// Finds the email a Nimbra link names (`parseMessageLink`), asking each account that
+    /// is on until one has it; nil when none does. Only finds, never changes anything. Network.
+    func findLinkedMessage(messageId: String) throws -> LinkedMessage?
     /// An attachment's content. Network.
     func downloadAttachment(accountId: String, messageId: String, attachmentId: String) throws -> Data
     /// One of a message's remote images, when the user asked for them: https on a public
@@ -252,6 +319,8 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func switchSpace(spaceId: String) throws
     /// A muted Space's accounts still sync, but notify about nothing and leave the badge. Disk.
     func muteSpace(spaceId: String, muted: Bool) throws
+    /// A Space hidden from the badge still notifies; only its unread is not counted. Disk.
+    func hideSpaceFromBadge(spaceId: String, hidden: Bool) throws
 
     // MARK: Actions
 
@@ -385,6 +454,73 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Makes Gmail's signature for `address` one of the account's: the alias's own, or the
     /// account's default for its own address. Its id. Disk.
     func importGmailSignature(accountId: String, address: String) throws -> String
+
+    // MARK: Signing and encrypting (OpenPGP and S/MIME)
+
+    /// What the account signs and encrypts with, and what its new messages ask for. An error
+    /// (the Keychain refused) is never "no key". Keychain and disk.
+    func accountSecurity(accountId: String) throws -> AccountSecurity
+    /// Disk.
+    func setDefaultProtection(accountId: String, sign: Bool, encrypt: Bool) throws
+    /// The standard new mail uses, for an account with both. Disk.
+    func chooseSecurityScheme(accountId: String, scheme: SecurityScheme) throws
+    /// Why a message cannot be signed or encrypted as it asks; nil when it can. Keychain, disk.
+    func protectionProblem(accountId: String, message: OutgoingMessage) throws -> ProtectionProblem?
+    /// The account's own key: its facts, never the key. Keychain.
+    func openpgpKey(accountId: String) throws -> OpenPgpKey?
+    /// Makes the account a key, in place of any it had. Keychain.
+    func generateOpenpgpKey(accountId: String) throws -> OpenPgpKey
+    /// Imports a secret key; `KeyImport(needsPassphrase)` when it is locked and none is given.
+    /// Keychain.
+    func importOpenpgpKey(accountId: String, bytes: Data, passphrase: String?) throws -> OpenPgpKey
+    /// The public key, armored; nil without one. Keychain.
+    func exportOpenpgpPublicKey(accountId: String) throws -> String?
+    /// The secret key, armored and locked with `passphrase` (nil: open). Keychain.
+    func exportOpenpgpBackup(accountId: String, passphrase: String?) throws -> String?
+    /// Keychain.
+    func removeOpenpgpKey(accountId: String) throws
+    /// Asks the Keychain for the key again on next use. Memory only.
+    func refreshOpenpgpKey(accountId: String)
+    /// The public key as a file to attach; nil without one. Keychain.
+    func openpgpPublicKeyFile(accountId: String) throws -> OutgoingFile?
+    /// People's keys, and the accounts' own. Disk.
+    func openpgpBook() -> [KnownOpenPgpKey]
+    /// Disk.
+    func openpgpKnownKey(fingerprint: String) -> KnownOpenPgpKey?
+    /// The key a changed one took the place of. Disk.
+    func openpgpKeyBefore(fingerprint: String) -> KnownOpenPgpKey?
+    /// Disk.
+    func importOpenpgpPublicKeys(bytes: Data) throws -> [OpenPgpKey]
+    /// Adds the key a message carries as a file, not verified. Network.
+    func addAttachedOpenpgpKey(accountId: String, messageId: String, attachmentId: String) throws -> [OpenPgpKey]
+    /// The person compared the fingerprint, or accepts a changed key. Disk.
+    func verifyOpenpgpKey(fingerprint: String) throws
+    /// Disk.
+    func removeOpenpgpBookKey(fingerprint: String) throws
+    /// Which of `addresses` have no key to encrypt with. Disk.
+    func missingOpenpgpKeys(addresses: [String]) -> [String]
+    /// The key an address's own domain publishes, into the book. Network.
+    func discoverOpenpgpKey(accountId: String, address: String) throws -> OpenPgpKey?
+    /// The key keys.openpgp.org has, into the book: the server learns the address asked
+    /// for, so only when the person asks for it. Network.
+    func searchOpenpgpKeyserver(address: String) throws -> OpenPgpKey?
+    /// The account's certificate: its facts. Keychain.
+    func smimeCertificate(accountId: String) throws -> SecurityCertificate?
+    /// Imports a `.p12` with its private key. Keychain.
+    func importSmimeCertificate(accountId: String, p12: Data, password: String) throws -> SecurityCertificate
+    /// Keychain.
+    func removeSmimeCertificate(accountId: String) throws
+
+    // MARK: Pictures in signatures
+
+    /// Prepares and keeps a picture for signatures (PNG, JPEG, GIF or WebP, up to 10 MB);
+    /// one it does not take is `Invalid`. Disk.
+    func addSignaturePicture(bytes: Data) throws -> KeptSignaturePicture
+    /// The kept picture a signature's `<img src>` points to, as a `data:` address; nil when
+    /// it is not one, or no longer kept. Disk.
+    func signaturePictureDataUri(src: String) -> String?
+    /// A signature's HTML to show, its pictures in it: never saved. Disk.
+    func signatureHtmlShown(html: String) -> String
 }
 
 nonisolated extension Engine: MailEngine {
@@ -405,6 +541,23 @@ nonisolated extension Engine: MailEngine {
     /// The engine's free function, as a method fakes can answer.
     func contactScanPauseSeconds() -> UInt32 {
         NimbraCore.contactScanPauseSeconds()
+    }
+
+    // MARK: Pictures in signatures
+
+    /// The engine's free function, as a method fakes can answer.
+    func addSignaturePicture(bytes: Data) throws -> KeptSignaturePicture {
+        try NimbraCore.addSignaturePicture(bytes: bytes)
+    }
+
+    /// The engine's free function, as a method fakes can answer.
+    func signaturePictureDataUri(src: String) -> String? {
+        NimbraCore.signaturePictureDataUri(src: src)
+    }
+
+    /// The engine's free function, as a method fakes can answer.
+    func signatureHtmlShown(html: String) -> String {
+        NimbraCore.signatureHtmlShown(html: html)
     }
 
     // MARK: People

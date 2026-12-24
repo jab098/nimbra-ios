@@ -322,6 +322,8 @@ struct PushTests {
             state.changes["o1"] = news([t1, t2])
             state.changes["i1"] = news([Fixture.row("x", unread: true)])
             state.cached[ListingKey(account: "o1", mailbox: .inbox)] = [t1, t2]
+            // Known to have come in the clear: its subject shows.
+            state.kept["t2"] = NimbraCore.MailThread(id: "t2", messages: [SecurityFixture.message()])
         }
         await app.checkForNewMail(canAsk: false)
         // Only the account the push does not cover shows its mail (and its summary).
@@ -479,8 +481,9 @@ struct PushTests {
         let (app, notifier) = await signedIn(engine)
         await app.pushTokenArrived(token)
         let hint = try! #require(app.pushStore.account("o1")?.hint)
-        app.notificationsMuted.insert("o1")
-        app.notificationStore.muted = ["o1"]
+        // Muted since the push was sent.
+        engine.state.withLock { $0.accounts[0].muted = true }
+        await app.reloadAccounts()
         engine.state.withLock { state in
             state.changes["o1"] = SyncResult(
                 cursor: "c2", changedThreads: ["f1"], newUnreadInbox: [], named: [Fixture.row("f1", unread: true, labels: ["Receipts"])],

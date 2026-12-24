@@ -14,20 +14,28 @@ extension AppModel {
         guard let from = defaultFrom else { return }
         let composer = Composer(kind: .new, from: from)
         composer.alias = account(from)?.newMessageAlias
+        composer.applyAlwaysBcc(account(from)?.alwaysBcc ?? [])
         composer.signature = await startingSignature(for: from, alias: composer.alias)
+        await startProtected(composer)
         present(composer)
     }
 
-    /// Answers a thread's latest message: who it goes to, the subject, the quote, a
-    /// forward's files and the account's default signature come from the engine. The
-    /// composer opens once they are there; a failure shows in an alert.
+    /// Answers a thread's latest message, or the one message a row is of (`isMessage`): who it
+    /// goes to, the subject, the quote, a forward's files and the account's default signature
+    /// come from the engine. The composer opens once they are there; a failure shows in an alert.
     func startAnswer(_ answer: Answer, to thread: MailThread.ID) async {
         let date = self.thread(thread)?.latest?.date ?? self.thread(thread)?.date ?? clock.now()
         let dateText = date.formatted(date: .abbreviated, time: .shortened)
-        let started = await engine(for: thread.account, report: true) {
-            try $0.startAnswer(accountId: thread.account, threadId: thread.thread, kind: answer.kind, dateText: dateText)
+        // With whether what it answers came encrypted: not known, the answer does not open, as
+        // it would quote it in the clear.
+        let begun = await engine(for: thread.account, report: true) { engine -> (DraftStart, MessageProtection?) in
+            let started = try engine.startAnswer(accountId: thread.account, threadId: thread.thread, kind: answer.kind, dateText: dateText)
+            // From one message's row, that message alone is answered, whatever came after it.
+            let read = try engine.thread(of: thread)
+            guard !read.messages.isEmpty else { throw NimbraError.NotFound }
+            return (started, .answering(read.messages))
         }
-        guard let started else { return }
+        guard let (started, protection) = begun else { return }
         let composer = Composer(kind: answer.composerKind, from: thread.account)
         composer.answers = thread
         composer.to = started.to
@@ -35,6 +43,7 @@ extension AppModel {
         composer.cc = started.cc
         composer.bcc = started.bcc
         composer.showsCcBcc = !started.cc.isEmpty || !started.bcc.isEmpty
+        composer.applyAlwaysBcc(account(thread.account)?.alwaysBcc ?? [])
         composer.subject = started.subject
         composer.quoted = started.quoted
         composer.kept = started.kept
@@ -42,6 +51,8 @@ extension AppModel {
         composer.signature = started.signature.map { Composer.Signature($0) }
         // From the alias the answered message was sent to, as on the Mac.
         composer.alias = account(thread.account)?.alias(started.from)
+        composer.protection = protection
+        await startProtected(composer)
         present(composer)
     }
 
@@ -74,16 +85,36 @@ extension AppModel {
             return
         }
         reached(thread.account)
+        await openDraft(draft, listedAs: thread)
+    }
+
+    /// Opens a draft just read to go on writing it; `thread`: its row in Drafts.
+    @discardableResult
+    func openDraft(_ draft: DraftMessage, listedAs thread: MailThread.ID) async -> Composer {
         let composer = Composer(draft: draft, from: thread.account)
         composer.alias = account(thread.account)?.alias(draft.from?.address)
+        composer.recallAlwaysBcc(account(thread.account)?.alwaysBcc ?? [])
         composer.isKeptDraft = true
         composer.listedAs = thread
         if let signature = composer.signature {
             // Its id, when it is one of the account's signatures as they are now.
             let known = await signatures(for: thread.account)
-            composer.signature?.id = known.first { $0.html == signature.html }?.id
+            composer.signature?.id = await savedSignature(like: signature.html, in: known)
         }
+        await loadSecurity(composer)
         present(composer)
+        return composer
+    }
+
+    /// The saved signature a draft's is: the draft may hold its pictures themselves, where
+    /// the saved one has their addresses.
+    private func savedSignature(like html: String, in known: [SignatureInfo]) async -> String? {
+        for signature in known {
+            if signature.html == html { return signature.id }
+            guard signature.html.contains(SignaturePictures.scheme) else { continue }
+            if await signatureShown(signature.html) == html { return signature.id }
+        }
+        return nil
     }
 
     /// The engine found no draft for the thread: core's `DraftGone`, which reaches Swift
@@ -96,19 +127,38 @@ extension AppModel {
         }
     }
 
-    /// A `mailto:` link as a new message. False when it is not one, or there is no account
+    /// Who a link asks to write as (`from=`): an account that is on, by its own address, or
+    /// one of their aliases (the one new mail is from first). Nil for anyone else's address:
+    /// whoever made the link does not decide who mail is from.
+    private func ownSender(_ from: String) -> (account: Account.ID, alias: Account.Alias?)? {
+        let address = Recipients.address(of: from)
+        guard !address.isEmpty else { return nil }
+        if let own = accounts.first(where: { $0.email.caseInsensitiveCompare(address) == .orderedSame }) { return (own.id, nil) }
+        let usual = defaultFrom
+        for account in accounts.filter({ $0.id == usual }) + accounts.filter({ $0.id != usual }) {
+            if let alias = account.alias(address) { return (account.id, alias) }
+        }
+        return nil
+    }
+
+    /// A `mailto:` link as a new message, from the address it asks for when that is one of
+    /// the user's own (`ownSender`). False when it is not one, or there is no account
     /// to write from yet.
     @discardableResult
     func openMailto(_ url: URL) -> Bool {
-        guard phase == .signedIn, let from = defaultFrom,
+        guard phase == .signedIn, let usual = defaultFrom,
               let mailto = parseMailto(link: url.absoluteString) else { return false }
+        let asked = mailto.from.flatMap(ownSender)
+        let from = asked?.account ?? usual
         let composer = Composer(mailto: mailto, from: from)
-        let alias = account(from)?.newMessageAlias
+        let alias = asked == nil ? account(from)?.newMessageAlias : asked?.alias
         composer.alias = alias
+        composer.applyAlwaysBcc(account(from)?.alwaysBcc ?? [])
         present(composer)
         Task {
             let signature = await startingSignature(for: from, alias: alias)
             if composer.signature == nil, composer.from == from, composer.alias == alias { composer.signature = signature }
+            await startProtected(composer)
         }
         return true
     }
@@ -129,6 +179,10 @@ extension AppModel {
         composer.text = body
         composer.written = body.isEmpty ? "<div><br></div>" : textToHtml(text: body)
         composer.signature = nil
+        composer.applyAlwaysBcc(self.account(account)?.alwaysBcc ?? [])
+        // A program reads it: no key with it, whatever the account's new messages carry.
+        composer.wantsKey = false
+        await startProtected(composer)
         present(composer)
     }
 
@@ -136,13 +190,19 @@ extension AppModel {
 
     /// Catches every account up: what an earlier run left (`unsent`), Send later that is
     /// due (`sendDueWithReport`), then what waited for the connection (`catchUp`). Safe to
-    /// call often: from the foreground, from a background task, when back online.
-    func catchUpOutbox() async {
+    /// call often: from the foreground, from a background task (`inBackground`), when back
+    /// online. Messages closed unsaved are saved too (`saveHeldDrafts`).
+    func catchUpOutbox(inBackground: Bool = false) async {
         guard host != nil, !accounts.isEmpty else { return }
+        if !inBackground { await restoreHeldDrafts() }
         for account in accounts.map(\.id) {
             if Task.isCancelled { break }
+            await saveHeldDrafts(of: account, inBackground: inBackground)
             await pickUpUnsent(account)
-            let reports = await engineWakingNetwork(for: account) { try $0.sendDueWithReport(accountId: account) } ?? []
+            // Never while one of them is being taken off to be opened (`openHeldSend`).
+            let reports = await SendLaterLock.shared.whileHeld {
+                await self.engineWakingNetwork(for: account) { try $0.sendDueWithReport(accountId: account) }
+            } ?? []
             // Sent, or gone (sent already, or deleted): off the list, as before.
             let sent = reports.filter { $0.outcome != .unknown }
             if !sent.isEmpty, phase == .signedIn {
@@ -159,6 +219,7 @@ extension AppModel {
             }
             await loadPendingWork(account)
             await loadScheduled(account)
+            await checkHeldSends(account, inBackground: inBackground)
             guard waitingMessages[account, default: 0] > 0 || queuedChanges[account, default: 0] > 0 else { continue }
             guard let done = await engineWakingNetwork(for: account, work: { try $0.catchUp(accountId: account) }) else { continue }
             reached(account)
