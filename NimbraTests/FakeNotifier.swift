@@ -63,7 +63,16 @@ final class FakeNotifier: Notifier {
 
 final class FakeRefreshScheduler: RefreshScheduler {
     private(set) var asked: [Date] = []
-    func schedule(at date: Date) { asked.append(date) }
+    var failuresRemaining = 0
+    @discardableResult
+    func schedule(at date: Date) async -> Bool {
+        asked.append(date)
+        if failuresRemaining > 0 {
+            failuresRemaining -= 1
+            return false
+        }
+        return true
+    }
 }
 
 final class FakeRemoteRegistrar: RemoteRegistrar {

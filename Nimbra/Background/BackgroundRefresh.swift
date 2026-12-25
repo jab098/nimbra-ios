@@ -26,15 +26,44 @@ nonisolated enum BackgroundRefresh {
 
 /// Asks iOS for the next background refresh. The tests use a fake.
 protocol RefreshScheduler: AnyObject {
-    func schedule(at date: Date)
+    @discardableResult
+    func schedule(at date: Date) async -> Bool
 }
 
 final class SystemRefreshScheduler: RefreshScheduler {
-    func schedule(at date: Date) {
+    private var previousRequest: Task<Bool, Never>?
+
+    @discardableResult
+    func schedule(at date: Date) async -> Bool {
+        let previous = previousRequest
+        let request = Task {
+            _ = await previous?.value
+            return await submit(at: date)
+        }
+        previousRequest = request
+        return await request.value
+    }
+
+    /// Submission replaces an existing request. Keep the earlier one, including one
+    /// left by a previous launch; requests from this process are serialized above.
+    private func submit(at date: Date) async -> Bool {
+        let pending: Date? = await withCheckedContinuation { continuation in
+            BGTaskScheduler.shared.getPendingTaskRequests { @Sendable requests in
+                let matching = requests.first { $0.identifier == BackgroundRefresh.identifier }
+                continuation.resume(returning: matching.map { $0.earliestBeginDate ?? .distantPast })
+            }
+        }
+        if let pending, pending <= date { return true }
         let request = BGAppRefreshTaskRequest(identifier: BackgroundRefresh.identifier)
         request.earliestBeginDate = date
         // One waits at a time: a new request replaces the one before. It fails on the
         // simulator and when Background App Refresh is off; the foreground still works.
-        try? BGTaskScheduler.shared.submit(request)
+        do {
+            try BGTaskScheduler.shared.submit(request)
+            return true
+        } catch {
+            PushLog.logger.notice("refresh: scheduler refused request (\((error as NSError).code, privacy: .public))")
+            return false
+        }
     }
 }
