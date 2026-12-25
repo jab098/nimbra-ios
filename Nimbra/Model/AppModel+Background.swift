@@ -43,9 +43,9 @@ extension AppModel {
 
     /// Going to the background: the badge, the returns and the next refresh asked for.
     func enteredBackground() async {
+        await scheduleBackgroundRefresh()
         await updateBadge()
         await scheduleSnoozeReturns()
-        await scheduleBackgroundRefresh()
     }
 
     /// A background refresh: snoozes due, new mail, the outbox and send later, within
@@ -55,6 +55,7 @@ extension AppModel {
     func runBackgroundRefresh(budget: Duration = BackgroundRefresh.budget) async -> Bool {
         do throws(MailError) { try await openEngine() } catch {
             PushLog.logger.notice("refresh: engine did not open")
+            await refreshScheduler.schedule(at: clock.now().addingTimeInterval(300))
             return false
         }
         if accounts.isEmpty { await reloadAccounts() }
@@ -62,6 +63,10 @@ extension AppModel {
             PushLog.logger.notice("refresh: no accounts")
             return true
         }
+        // A task can be expired while an account's connection is still in flight.
+        // Request the next check before doing any such work.
+        var scheduled = await scheduleBackgroundRefresh()
+        if scheduled == nil { scheduled = await scheduleBackgroundRefresh() }
         await loadNotificationSettings()
         PushLog.logger.notice("refresh: start, \(self.accounts.count, privacy: .public) accounts, checking already \(self.isCheckingMail, privacy: .public)")
         let work = Task {
@@ -81,18 +86,27 @@ extension AppModel {
         await updateBadge()
         await scheduleSnoozeReturns()
         await flush()
-        await scheduleBackgroundRefresh()
+        // Work above may have created an earlier deadline. Never postpone the request
+        // already made at the beginning of the run.
+        if let date = await backgroundRefreshDate(), scheduled.map({ date < $0 }) ?? true {
+            await refreshScheduler.schedule(at: date)
+        }
         return finished
     }
 
     /// Asks iOS for the next refresh: at the soonest deadline, no later than the check
     /// interval. Disk.
-    func scheduleBackgroundRefresh() async {
-        guard !accounts.isEmpty else { return }
+    @discardableResult
+    func scheduleBackgroundRefresh() async -> Date? {
+        guard let date = await backgroundRefreshDate() else { return nil }
+        return await refreshScheduler.schedule(at: date) ? date : nil
+    }
+
+    private func backgroundRefreshDate() async -> Date? {
+        guard !accounts.isEmpty else { return nil }
         let deadline = await nextDeadline()
         let interval = await engine { $0.checkIntervalSeconds() } ?? 300
-        let earliest = BackgroundRefresh.earliest(now: clock.now(), deadlines: deadline.map { [$0] } ?? [], checkInterval: TimeInterval(interval))
-        refreshScheduler.schedule(at: earliest)
+        return BackgroundRefresh.earliest(now: clock.now(), deadlines: deadline.map { [$0] } ?? [], checkInterval: TimeInterval(interval))
     }
 
     /// The soonest snooze, send later or retry of every account, and the outbox's
