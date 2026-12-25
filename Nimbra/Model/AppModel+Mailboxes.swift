@@ -154,6 +154,8 @@ extension AppModel {
         let started = clock.now()
         // MARK: First sync
         let isInbox = key.mailbox == .inbox
+        let revision = isInbox ? nextAllInboxesRevision() : 0
+        let space = spaceGeneration
         if isInbox { await checkFirstSync(key.account) }
 
         let labelIDs = countedLabels(key.account)
@@ -164,7 +166,7 @@ extension AppModel {
             return (page, rows, boxes, try engine.countsNow(key.account, labelIDs))
         }
         if isInbox { finishFirstSync(key.account, loaded: fetched != nil) }
-        guard generation == rowsGeneration, let (page, rows, boxes, counts) = fetched else { return }
+        guard generation == rowsGeneration, let (page, rows, boxes, counts) = fetched, accounts.contains(where: { $0.id == key.account }) else { return }
         reached(key.account)
         if key.mailbox == .inbox {
             inboxCurrentSince[key.account] = started
@@ -172,7 +174,9 @@ extension AppModel {
             fileSentCopies(afterCheckOf: key.account)
         }
         mailboxes[key.account] = boxes
-        setCounts(counts, for: key.account)
+        // A newer merged response may already have published the inbox's unread count.
+        let keepInboxCount = isInbox && (allInboxesParts[key.account]?.revision ?? 0) > revision
+        setCounts(keepInboxCount ? counts.filter { $0.labelId != "INBOX" } : counts, for: key.account)
         let names = labelNames(key.account)
         var listing = listings[key] ?? Listing()
         let threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
@@ -180,6 +184,7 @@ extension AppModel {
         if !listing.isFresh || listing.nextPage == nil { listing.nextPage = page.nextPage }
         listing.isFresh = true
         listings[key] = listing
+        if isInbox { publishInbox(key.account, threads: threads, hasMore: page.nextPage != nil, revision: revision, generation: space) }
         askAttachmentFlags(key)
     }
 
