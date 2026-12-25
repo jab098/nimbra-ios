@@ -34,14 +34,14 @@ extension AppModel {
     /// `threads`, as listing `key` brings them, without those that left it lately.
     /// `fresh`: the server's whole listing, just fetched; a thread it no longer has is
     /// gone there too, and is no longer kept out.
-    func keepingOutLeft(_ threads: [MailThread], in key: ListingKey, fresh: Bool) -> [MailThread] {
+    func keepingOutLeft(_ threads: [MailThread], in key: ListingKey, fresh: Bool, account: Account.ID? = nil) -> [MailThread] {
         let now = clock.now()
         left.removeAll { now.timeIntervalSince($0.at) >= Self.leftKept }
         let gone = Set(left.lazy.filter { $0.key == key }.map(\.id))
         guard !gone.isEmpty else { return threads }
         if fresh {
             let listed = Set(threads.map(\.id))
-            left.removeAll { $0.key == key && !listed.contains($0.id) }
+            left.removeAll { $0.key == key && (account == nil || $0.id.account == account) && !listed.contains($0.id) }
         }
         return threads.filter { !gone.contains($0.id) }
     }

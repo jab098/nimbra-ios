@@ -255,6 +255,9 @@ final class AppModel {
     /// How many of each account's threads an every-account mailbox lists (Starred, Sent…),
     /// growing a page at a time as All inboxes does.
     @ObservationIgnored var everyPerAccount: [Mailbox: UInt32] = [:]
+    /// Ordering and coverage of each account's latest merged-inbox response.
+    @ObservationIgnored var allInboxesRevision = 0
+    @ObservationIgnored var allInboxesParts: [Account.ID: AllInboxesPart] = [:]
     /// Where each account's next page starts in an every-account list of messages, for those
     /// that have more (`AppModel+Messages`).
     @ObservationIgnored var everyMessagesNext: [Mailbox: [Account.ID: String]] = [:]

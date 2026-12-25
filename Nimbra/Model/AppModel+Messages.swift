@@ -275,6 +275,7 @@ extension AppModel {
         rowsGeneration += 1
         spaceGeneration += 1
         everyPerAccount = [:]
+        allInboxesParts = [:]
         everyMessagesNext = [:]
         left = []
         preparing?.cancel()

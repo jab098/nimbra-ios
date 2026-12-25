@@ -195,6 +195,7 @@ extension AppModel {
         let every = listings.keys.filter(\.isEveryAccount)
         for key in every { listings[key] = nil }
         everyPerAccount = [:]
+        allInboxesParts = [:]
         everyMessagesNext = [:]
         if spaceAccountIDs.count < 2, showsEveryAccount { showsEveryAccount = false }
         if let searched = searchAccount, hasSpaces, !spaceAccountIDs.contains(searched) { searchAccount = nil }
