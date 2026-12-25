@@ -66,9 +66,10 @@ extension AppModel {
     static let inboxReadAhead = 10
 
     /// Reads each thread the device does not keep yet from the server and keeps it, one
-    /// at a time. Not marked read, and nothing shown changes. Nil when there is nothing.
+    /// at a time. Not marked read, and nothing shown changes. A message listed on its own has
+    /// nowhere to be kept, and is left out. Nil when there is nothing.
     private func keepAhead(_ ids: [MailThread.ID]) -> Task<Void, Never>? {
-        let ahead = ids.filter { opened[$0]?.messages.isEmpty ?? true }
+        let ahead = ids.filter { !$0.isMessage && opened[$0]?.messages.isEmpty ?? true }
         guard !ahead.isEmpty, let host else { return nil }
         return Task {
             for id in ahead {
@@ -116,10 +117,10 @@ extension AppModel {
         guard let summary = thread(id), host != nil else { return }
         unreadable.remove(id)
         unreadableReasons[id] = nil
-        let work: @Sendable (any MailEngine) throws -> NimbraCore.MailThread = { engine in
-            try engine.cachedThread(accountId: id.account, threadId: id.thread)
-                ?? engine.readThread(accountId: id.account, threadId: id.thread)
-        }
+        // One already read stays as it is: a message's own is not kept, so offline it is
+        // still here.
+        if id.isMessage, opened[id]?.messages.isEmpty == false { return }
+        let work: @Sendable (any MailEngine) throws -> NimbraCore.MailThread = { try $0.thread(of: id) }
         var reason: String?
         let read = await engineWakingNetwork(
             for: id.account, within: Self.readNetworkWait,
@@ -139,7 +140,11 @@ extension AppModel {
         var thread = opened[id] ?? summary
         thread.arrange(read.messages.map(Message.init), in: bin(openedIn: id))
         thread.messageCount = thread.messages.count
-        if let latest = thread.messages.last { thread.sender = latest.from }
+        if let latest = thread.messages.last {
+            thread.sender = latest.from
+            thread.isDraft = latest.isDraft
+        }
+        thread.subject = MailThread.protectedSubject(thread.messages, listed: thread.subject)
         opened[id] = thread
     }
 
@@ -158,7 +163,8 @@ extension AppModel {
 
     /// Whether a message shows its HTML in the web view (else the reader).
     func showsOriginal(_ message: Message) -> Bool {
-        guard message.html != nil else { return false }
+        // One that could not be decrypted has nothing of its own to show.
+        guard message.html != nil, !message.isLocked else { return false }
         return readingOptions.originalView != otherView.contains(message.id)
     }
 
@@ -244,14 +250,26 @@ extension AppModel {
 
     // MARK: Files
 
-    /// Downloads an attachment into a protected file of its own for Quick Look and sharing
-    /// (`AttachmentFiles`). Network. Nil when it failed (said in an alert).
-    func attachmentFile(_ attachment: Attachment, in thread: MailThread.ID) async -> URL? {
+    /// Downloads an attachment, into memory alone. Network. Nil when it failed (said in an
+    /// alert).
+    func attachmentData(_ attachment: Attachment, in thread: MailThread.ID) async -> Data? {
         let data = await engine(for: thread.account, report: true) {
             try $0.downloadAttachment(accountId: thread.account, messageId: attachment.messageID, attachmentId: attachment.attachmentID)
         }
-        guard let data else { return nil }
-        reached(thread.account)
+        if data != nil { reached(thread.account) }
+        return data
+    }
+
+    /// Downloads an attachment into a protected file of its own for Quick Look, which takes
+    /// nothing else, and for sharing one that came in the clear (`AttachmentFiles`). Network.
+    /// Nil when it failed (said in an alert).
+    func attachmentFile(_ attachment: Attachment, in thread: MailThread.ID) async -> URL? {
+        guard let data = await attachmentData(attachment, in: thread) else { return nil }
+        return attachmentFile(data, of: attachment, in: thread)
+    }
+
+    /// Writes a downloaded attachment into its protected file.
+    func attachmentFile(_ data: Data, of attachment: Attachment, in thread: MailThread.ID) -> URL? {
         do {
             return try AttachmentFiles.write(data, named: attachment.name, for: thread)
         } catch {
@@ -290,8 +308,7 @@ extension AppModel {
     /// account's).
     func isListedInInbox(_ id: MailThread.ID) -> Bool {
         listings.contains { key, listing in
-            let inbox = if case .split = key.mailbox { true } else { key.mailbox == .inbox }
-            return inbox && listing.threads.contains { $0.id == id }
+            key.mailbox.isInboxLike && listing.threads.contains { $0.id == id }
         }
     }
 
@@ -309,11 +326,7 @@ extension AppModel {
     /// category: where Move to Inbox applies. Nil when it is in an inbox.
     func outsideInbox(_ id: MailThread.ID) -> Mailbox? {
         let keys = listings.filter { $0.value.threads.contains { $0.id == id } }.map(\.key.mailbox)
-        let inInbox = keys.contains { mailbox in
-            if case .split = mailbox { return true }
-            return mailbox == .inbox
-        }
-        guard !inInbox else { return nil }
+        guard !keys.contains(where: \.isInboxLike) else { return nil }
         return keys.first { $0 != .starred && $0 != .important }
     }
 

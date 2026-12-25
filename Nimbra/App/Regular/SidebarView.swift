@@ -141,10 +141,11 @@ struct SidebarView: View {
     private func sections(of account: Account) -> some View {
         let name = account.name.uppercased()
         if app.hasSplitInbox(account.id) {
-            header("SPLIT INBOX · \(name)")
+            // The Mac's words once the person chose how it is divided; Gmail's own until then.
+            if app.namesAsGmail(account.id) { header("SPLIT INBOX · \(name)") } else { header("INBOX CATEGORIES · \(name)") }
             inbox(nil, icon: .inbox, title: Text("Inbox"))
-            ForEach(SplitCategory.allCases) { category in
-                inbox(category, icon: category.icon, title: Text(category.title))
+            ForEach(app.splits(account.id)) { category in
+                inbox(category, icon: category.icon, title: Text(app.title(of: category, in: account.id)))
             }
             header("MAILBOX · \(name)")
         } else {
@@ -181,13 +182,37 @@ struct SidebarView: View {
                 }
             }
         }
+        ForEach(app.sharedMailboxes(account.id)) { mailbox in
+            header("SHARED · \(mailbox.name.uppercased())")
+            ForEach(mailbox.places) { folder in
+                let key = ListingKey(account: account.id, mailbox: .label(id: folder.id))
+                SidebarRow(
+                    icon: folder.role?.icon ?? .tag, title: Text(verbatim: folder.title), count: app.count(folder, in: account.id),
+                    isSelected: list == .listing(key)
+                ) {
+                    list = .listing(key)
+                }
+            }
+            ForEach(mailbox.folders) { node in
+                let key = ListingKey(account: account.id, mailbox: .label(id: node.id))
+                SidebarRow(
+                    title: Text(verbatim: node.own), count: app.count(.label(id: node.id), in: account.id),
+                    isSelected: list == .listing(key)
+                ) {
+                    list = .listing(key)
+                } leading: {
+                    Icon(.tag).foregroundStyle(node.tint)
+                        .padding(.leading, 22 * CGFloat(node.depth))
+                }
+            }
+        }
     }
 
     /// The inbox, or one of its split inbox categories.
     private func inbox(_ category: SplitCategory?, icon: NimbraIcon, title: Text) -> some View {
         SidebarRow(
             icon: icon, title: title, count: app.unreadCount(category),
-            isSelected: list == .inbox && app.split == category
+            isSelected: list == .inbox && app.shownSplit == category
         ) {
             list = .inbox
             Task { await app.selectSplit(category) }

@@ -3,9 +3,9 @@ import Foundation
 /// What the app keeps about notifications on this device, in its own defaults (no mail in
 /// it: account ids and the engine's opaque cursors).
 ///
-/// The per-account switches live here, not in the engine: `Preferences` has one switch for
-/// every account (the Mac has no per-account one). An account whose switch is off still
-/// has its changes checked, so turning it back on does not bring a backlog of banners.
+/// The per-account switches are the engine's (`Engine.muteAccount`). An account whose switch
+/// is off still has its changes checked, so turning it back on does not bring a backlog of
+/// banners.
 nonisolated final class NotificationStore: @unchecked Sendable {
     // UserDefaults is thread-safe; it is the only state.
     private let defaults: UserDefaults
@@ -21,13 +21,16 @@ nonisolated final class NotificationStore: @unchecked Sendable {
         static let waiting = "Notifications.WaitingForPush"
         static let buttons = "Notifications.Buttons"
         static let soundName = "Notifications.SoundName"
+        static let heldTold = "Notifications.HeldSendsTold"
+        static let heldNotified = "Notifications.HeldSendsNotified"
         static func cursor(_ account: Account.ID) -> String { "Notifications.Cursor.\(account)" }
     }
 
-    /// Accounts whose new mail and snoozes do not notify.
-    var muted: Set<Account.ID> {
-        get { Set(defaults.stringArray(forKey: Key.muted) ?? []) }
-        set { defaults.set(newValue.sorted(), forKey: Key.muted) }
+    /// The accounts whose switch was off while the switches were kept here, before the engine
+    /// kept them; nil once they were handed over (`AppModel.moveMutedAccounts`).
+    var mutedBeforeEngine: Set<Account.ID>? {
+        get { defaults.stringArray(forKey: Key.muted).map(Set.init) }
+        set { defaults.set(newValue?.sorted(), forKey: Key.muted) }
     }
 
     /// 16 · Ask was shown once (turned on or "Not now"): it does not come back by itself.
@@ -47,6 +50,18 @@ nonisolated final class NotificationStore: @unchecked Sendable {
     var waitingForPush: [WaitingNote] {
         get { defaults.data(forKey: Key.waiting).flatMap { try? JSONDecoder().decode([WaitingNote].self, from: $0) } ?? [] }
         set { defaults.set(newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue), forKey: Key.waiting) }
+    }
+
+    /// The Send later messages held back that the person was told of in the app, and those a
+    /// notification was shown for (`AppModel+HeldSends`): ids and times, nothing of the messages.
+    var toldHeldSends: Set<String> {
+        get { Set(defaults.stringArray(forKey: Key.heldTold) ?? []) }
+        set { defaults.set(newValue.sorted(), forKey: Key.heldTold) }
+    }
+
+    var notifiedHeldSends: Set<String> {
+        get { Set(defaults.stringArray(forKey: Key.heldNotified) ?? []) }
+        set { defaults.set(newValue.sorted(), forKey: Key.heldNotified) }
     }
 
     /// The buttons new-mail notifications show (Settings › Notifications), Done and Mark as
@@ -72,10 +87,10 @@ nonisolated final class NotificationStore: @unchecked Sendable {
         defaults.set(cursor, forKey: Key.cursor(account))
     }
 
-    /// An account removed from the device: nothing of it stays.
+    /// An account removed from the device or turned off: nothing of it stays. Turned on
+    /// again, it is checked from then on, as a new one.
     func forget(_ account: Account.ID) {
         setCursor(nil, for: account)
-        muted.remove(account)
         waitingForPush.removeAll { $0.account == account }
     }
 }

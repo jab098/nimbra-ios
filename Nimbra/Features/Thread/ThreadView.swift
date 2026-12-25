@@ -36,9 +36,14 @@ struct ThreadView: View {
     @State private var previewURL: URL?
     /// The thread was on screen: when it is gone after that, it left the mailbox.
     @State private var wasShown = false
+    // MARK: Signing and encrypting
+    /// A page of Settings over the thread: a key to compare, or the account's Security.
+    @State private var settingsPage: SettingsRoute?
     // MARK: Mailboxes
     @State private var labelling: LabelRequest?
     @State private var deleting: MailThread.ID?
+    /// Whose sender "Always show in…" is about.
+    @State private var sorting: MailThread.ID?
     /// The messages the thread sets aside here are shown among the others.
     @State private var showingAside = false
     /// Where the subject ends, in the page's content.
@@ -221,12 +226,37 @@ struct ThreadView: View {
         } message: { url in
             Text("Opens \(url.shownHost) in your browser to unsubscribe.")
         }
+        // MARK: Signing and encrypting
+        .sheet(isPresented: isPresent($settingsPage), onDismiss: readAgain) {
+            if let settingsPage { SettingsPageSheet(route: settingsPage) }
+        }
+        .task(id: holdsKeyFile) {
+            // Add key is offered to an account with a key of its own.
+            if holdsKeyFile { await app.loadKeys(id.account) }
+        }
         // MARK: Mailboxes
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         .deletesForever($deleting)
+        .sortsSender($sorting)
         .quickLookPreview($previewURL)
+        // Closed, or another file shown: the one before it goes.
+        .onChange(of: previewURL) { before, _ in
+            if let before { AttachmentFiles.remove(before) }
+        }
         .task(id: id) { await app.open(id) }
         .onDisappear { AttachmentFiles.remove(for: id) }
+    }
+
+    /// Whether any of its messages has an OpenPGP key attached.
+    private var holdsKeyFile: Bool {
+        let messages = app.thread(id)?.messages ?? []
+        return messages.contains { $0.attachments.contains { isOpenpgpKeyFile(mime: $0.mime) } }
+    }
+
+    /// Back from a page of Settings: a key imported there may open a message that was locked.
+    private func readAgain() {
+        guard app.thread(id)?.messages.contains(where: \.isLocked) == true else { return }
+        Task { await app.loadMessages(id) }
     }
 
     /// What the thread sets aside here, in a line with Show (or Hide), as Gmail does: "1
@@ -352,6 +382,7 @@ struct ThreadView: View {
                             message: message, thread: id,
                             open: { follow($0, in: app.thread(id)) },
                             preview: { previewURL = $0 },
+                            settings: { settingsPage = $0 },
                             isOpen: entryOpen,
                             toggle: toggle(message, open: !entryOpen, in: thread),
                             // A short conversation's folded messages are laid out ahead, so
@@ -442,6 +473,11 @@ struct ThreadView: View {
         }
         // MARK: Mailboxes · Label, Move to, Star, Block sender
         ThreadMailboxMenu(id: id, labelling: $labelling)
+        if app.sortsSender(id) {
+            Button { sorting = id } label: {
+                Label { Text("Always show in…") } icon: { Icon(.inbox) }
+            }
+        }
         if let latest = thread.latest, latest.html != nil {
             Button { app.switchView(latest) } label: {
                 if app.showsOriginal(latest) {
@@ -462,6 +498,9 @@ struct ThreadView: View {
             Button { Task { await app.moveToInbox(id) } } label: {
                 Label { Text("Move to Inbox") } icon: { Icon(.inbox) }
             }
+        }
+        Button { Task { await app.copyMessageLink(to: id) } } label: {
+            Label { Text("Copy Nimbra link") } icon: { Icon(.link) }
         }
         if let gmail = app.gmailURL(for: id) {
             Button { openURL(gmail) } label: {
@@ -486,9 +525,13 @@ struct ThreadView: View {
 
     // MARK: Leaving the thread
 
-    /// A web link shows its address first; a mail link opens a new message from the
-    /// thread's account.
+    /// A web link shows its address first; a mail link opens a new message; a link to an
+    /// email opens it here in Nimbra.
     private func follow(_ url: URL, in thread: MailThread?) {
+        if AppModel.isMessageLink(url) {
+            app.openMessageLink(url)
+            return
+        }
         guard MailNavigation.leavesApp(url) else { return }
         if url.scheme?.lowercased() == "mailto" {
             _ = app.openMailto(url)

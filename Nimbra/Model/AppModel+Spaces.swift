@@ -72,14 +72,14 @@ nonisolated struct SpacePlaceStore: @unchecked Sendable {
         all[space].map { kept in
             PlaceStore.Place(
                 account: kept.account,
-                split: kept.split.flatMap { id in SplitCategory.allCases.first { $0.labelID == id } },
+                split: kept.split.flatMap(SplitCategory.init(saved:)),
                 allInboxes: kept.allInboxes
             )
         }
     }
 
     func keep(_ place: PlaceStore.Place, for space: String) {
-        all[space] = Kept(account: place.account, split: place.split?.labelID, allInboxes: place.allInboxes)
+        all[space] = Kept(account: place.account, split: place.split?.saved, allInboxes: place.allInboxes)
     }
 
     /// Forgets the places of the Spaces not in `spaces` (deleted, or replaced by a backup).
@@ -113,9 +113,9 @@ extension AppModel {
     /// A Space with no account in it is shown: Mailboxes offers to add one or move one here.
     var isInEmptySpace: Bool { hasSpaces && spaceAccountIDs.isEmpty }
 
-    /// The accounts in a Space, in their order.
+    /// The accounts in a Space, in their order, those turned off too: Settings lists them.
     func accounts(in space: NimbraCore.Space) -> [Account] {
-        accounts.filter { $0.space == space.id }
+        allAccounts.filter { $0.space == space.id }
     }
 
     /// The Space an account is in; nil without Spaces.
@@ -129,9 +129,10 @@ extension AppModel {
         space(of: account)?.muted ?? false
     }
 
-    /// An account whose notifications are silent: its own switch is off, or its Space is muted.
+    /// An account whose notifications are silent: its own switch is off, its Space is muted,
+    /// or it is turned off.
     func isQuiet(_ account: Account.ID) -> Bool {
-        !notifies(account) || isSpaceMuted(account)
+        !notifies(account) || isSpaceMuted(account) || self.account(account)?.isOff == true
     }
 
     /// The accounts whose notifications are silent (`isQuiet`).
@@ -143,7 +144,7 @@ extension AppModel {
     /// Space shown. A muted Space counts too: its dot is grey.
     func spaceUnread(_ space: NimbraCore.Space) -> Int {
         guard space.id != activeSpace else { return 0 }
-        return accounts(in: space).reduce(0) { $0 + inboxUnread($1.id) }
+        return accounts(in: space).filter { !$0.isOff }.reduce(0) { $0 + inboxUnread($1.id) }
     }
 
     /// A new Space's colour: the palette's first that no Space has yet (none when all are taken).
@@ -194,6 +195,7 @@ extension AppModel {
         let every = listings.keys.filter(\.isEveryAccount)
         for key in every { listings[key] = nil }
         everyPerAccount = [:]
+        everyMessagesNext = [:]
         if spaceAccountIDs.count < 2, showsEveryAccount { showsEveryAccount = false }
         if let searched = searchAccount, hasSpaces, !spaceAccountIDs.contains(searched) { searchAccount = nil }
         // What Search found was another Space's mail.
@@ -240,7 +242,7 @@ extension AppModel {
         let several = ids.count >= 2
         if let place = spacePlaces.place(activeSpace), ids.contains(place.account), several || !place.allInboxes {
             accountID = place.account
-            if hasSplitInbox(place.account) { split = place.split }
+            split = place.split.flatMap { splits(place.account).contains($0) ? $0 : nil }
             showsEveryAccount = place.allInboxes
         } else {
             accountID = spaceDefaultAccountID.flatMap { ids.contains($0) ? $0 : nil } ?? first
@@ -301,6 +303,14 @@ extension AppModel {
         guard await engine(report: true, work: { try $0.muteSpace(spaceId: id, muted: muted) }) != nil else { return }
         await reloadSpaces()
         await spaceMutesChanged()
+    }
+
+    /// Hide from badge or Show on badge: the Space's unread is left out of the app icon's
+    /// badge, or counted again. Its new mail still notifies, unlike a muted Space's.
+    func hideSpaceFromBadge(_ id: String, hidden: Bool) async {
+        guard await engine(report: true, work: { try $0.hideSpaceFromBadge(spaceId: id, hidden: hidden) }) != nil else { return }
+        await reloadSpaces()
+        await updateBadge()
     }
 
     /// Delete Space, confirmed: its accounts go to the first Space left (no mail is

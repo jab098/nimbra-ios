@@ -18,7 +18,7 @@ extension AppModel {
         }
         pictures.clear()
         // Nothing is kept now, so no inbox is known to be empty until it is listed again.
-        for account in accounts { firstSyncStore.forget(account.id) }
+        for account in allAccounts { firstSyncStore.forget(account.id) }
         listings = [:]
         opened = [:]
         snoozedThreads = [:]
@@ -32,6 +32,7 @@ extension AppModel {
         contactsLearnt = []
         accountPhotos = [:]
         everyPerAccount = [:]
+        everyMessagesNext = [:]
         people = []
         // What came from Apple Contacts goes too, and the switch goes off, as on the Mac.
         await systemContacts.reset()

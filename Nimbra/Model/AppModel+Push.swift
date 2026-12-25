@@ -89,6 +89,10 @@ extension AppModel {
         notificationPermission = await notifier.permission()
         guard let preferences = await engine(work: { $0.preferences() }) else { return }
         let on = preferences.notifications && notificationPermission == .allowed
+        // Which accounts tell of important mail only decides which are pushed (`pushTellsTooMuch`).
+        for account in accounts where account.kind == .microsoft && categories[account.id] == nil {
+            await loadCategories(account.id)
+        }
         var reenabling = reenabling
         for round in 0..<2 {
             var deviceReady = false
@@ -110,9 +114,10 @@ extension AppModel {
         on: Bool, deviceReady: Bool, server: PushServer, renewing: Set<Account.ID>, reenabling: Set<Account.ID>, host: EngineHost
     ) async -> Bool {
         let now = clock.now()
-        for account in accounts {
+        // One turned off keeps no push: stopping it needs nothing of the account opened.
+        for account in allAccounts {
             let registration = pushStore.account(account.id)?.registration
-            guard on, notifies(account.id), canPush(account) else {
+            guard on, !account.isOff, notifies(account.id), canPush(account), !pushTellsTooMuch(account.id) else {
                 if let registration {
                     await stopPush(account.id, server: server, registration: registration, host: host)
                 }
@@ -156,8 +161,15 @@ extension AppModel {
     /// Whether the account's new mail is shown by its push (Microsoft, while live): the
     /// app's own check then holds it back (`PushOwnership`).
     func pushShows(_ id: Account.ID) -> Bool {
-        guard pushStore.device != nil, let registration = pushStore.account(id)?.registration else { return false }
+        guard pushStore.device != nil, !pushTellsTooMuch(id), let registration = pushStore.account(id)?.registration else { return false }
         return registration.graph && registration.expires > clock.now()
+    }
+
+    /// Whether the account's push would tell of mail it was asked not to: Microsoft's is filled
+    /// in by the extension, which cannot tell what is important (`setImportantOnly`). Such an
+    /// account is not pushed: the app's own check tells, as for an account without push.
+    func pushTellsTooMuch(_ id: Account.ID) -> Bool {
+        account(id)?.kind == .microsoft && notifiesImportantOnly(id)
     }
 
     // MARK: Steps
@@ -260,17 +272,20 @@ extension AppModel {
     }
 
     /// Writes what the extension reads: each pushed account by its hint, with its address,
-    /// blocked senders and switch, and the notification preferences. Only when it changed.
+    /// blocked senders and whether it notifies (`notifiesAccount`), and the notification
+    /// preferences. One turned off whose push could not be stopped yet is silent there. Only
+    /// when it changed.
     /// Disk and Keychain.
     func writePushSnapshot(_ preferences: Preferences? = nil) async {
         var pushed: [(account: Account, hint: String)] = []
-        for account in accounts {
+        for account in allAccounts {
             if let push = pushStore.account(account.id), push.registration != nil { pushed.append((account, push.hint)) }
         }
         let ids = pushed.map(\.account.id)
-        guard let (read, blocked, sources) = await engine(work: { engine -> (Preferences, [String: [String]], [AvatarSource]) in
+        guard let (read, blocked, silent, sources) = await engine(work: { engine -> (Preferences, [String: [String]], Set<String>, [AvatarSource]) in
             let blocked = Dictionary(uniqueKeysWithValues: ids.map { ($0, (try? engine.blockedSenders(accountId: $0)) ?? []) })
-            return (preferences ?? engine.preferences(), blocked, engine.avatarSources())
+            let silent = Set(ids.filter { !engine.notifiesAccount(accountId: $0) })
+            return (preferences ?? engine.preferences(), blocked, silent, engine.avatarSources())
         }) else { return }
         var snapshot = PushSnapshot()
         snapshot.notifications = read.notifications && notificationPermission == .allowed
@@ -279,7 +294,8 @@ extension AppModel {
         snapshot.pictureSources = sources.filter(\.enabled).map(\.id.snapshotID)
         for (account, hint) in pushed {
             snapshot.accounts[hint] = PushSnapshot.Account(
-                accountID: account.id, address: account.email, blocked: blocked[account.id] ?? [], muted: isQuiet(account.id)
+                accountID: account.id, address: account.email, blocked: blocked[account.id] ?? [],
+                muted: silent.contains(account.id) || pushTellsTooMuch(account.id)
             )
         }
         let secrets = pushStore.secrets
@@ -308,7 +324,8 @@ extension AppModel {
             let account = note.account
             guard let rows = await engine(for: account, work: { try $0.cachedThreads(accountId: account, mailbox: .inbox) }),
                   let row = rows.first(where: { $0.id == note.thread && $0.unread }) else { continue }
-            await notifier.post(await withPicture(MailNotification.thread(row, account: account, sound: preferences.notificationSound, soundName: notificationStore.soundName)))
+            let listed = MailNotification.thread(row, account: account, sound: preferences.notificationSound, soundName: notificationStore.soundName)
+            await notifier.post(await withPicture(await withheldListed(listed)))
         }
     }
 }
