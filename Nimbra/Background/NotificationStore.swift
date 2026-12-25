@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the app keeps about notifications on this device, in its own defaults (no mail in
-/// it: account ids and the engine's opaque cursors).
+/// it: account and thread ids, arrival times, counts and the engine's opaque cursors).
 ///
 /// The per-account switches are the engine's (`Engine.muteAccount`). An account whose switch
 /// is off still has its changes checked, so turning it back on does not bring a backlog of
@@ -24,6 +24,19 @@ nonisolated final class NotificationStore: @unchecked Sendable {
         static let heldTold = "Notifications.HeldSendsTold"
         static let heldNotified = "Notifications.HeldSendsNotified"
         static func cursor(_ account: Account.ID) -> String { "Notifications.Cursor.\(account)" }
+        static func postedMail(_ account: Account.ID) -> String { "Notifications.PostedMail.\(account)" }
+    }
+
+    /// A successful post's identity within a feed. A later arrival in the same thread,
+    /// or a summary covering different mail, can still notify during a retry.
+    nonisolated enum Receipt: Codable, Hashable, Sendable {
+        case thread(id: String, timestampMs: Int64, messageCount: UInt64)
+        case summary(id: String, count: UInt32, threads: [String])
+    }
+
+    private nonisolated struct DeliveryProgress: Codable, Sendable {
+        let cursor: String?
+        let posted: Set<Receipt>
     }
 
     /// The accounts whose switch was off while the switches were kept here, before the engine
@@ -85,6 +98,20 @@ nonisolated final class NotificationStore: @unchecked Sendable {
 
     func setCursor(_ cursor: String?, for account: Account.ID) {
         defaults.set(cursor, forKey: Key.cursor(account))
+        defaults.removeObject(forKey: Key.postedMail(account))
+    }
+
+    /// Posts accepted while the cursor is still held back, including across app launches.
+    func postedMail(_ account: Account.ID, since cursor: String?) -> Set<Receipt> {
+        guard let data = defaults.data(forKey: Key.postedMail(account)),
+              let progress = try? JSONDecoder().decode(DeliveryProgress.self, from: data),
+              progress.cursor == cursor else { return [] }
+        return progress.posted
+    }
+
+    func setPostedMail(_ posted: Set<Receipt>, since cursor: String?, for account: Account.ID) {
+        guard let data = try? JSONEncoder().encode(DeliveryProgress(cursor: cursor, posted: posted)) else { return }
+        defaults.set(data, forKey: Key.postedMail(account))
     }
 
     /// An account removed from the device or turned off: nothing of it stays. Turned on

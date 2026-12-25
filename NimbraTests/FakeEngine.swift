@@ -117,6 +117,7 @@ nonisolated final class FakeEngine: MailEngine {
         var deadlines: [String: Int64] = [:]
         /// How long `checkForChanges` takes (a slow server).
         var checkDelay: TimeInterval = 0
+        var checkDelayByAccount: [String: TimeInterval] = [:]
         // MARK: Mailboxes
         /// Each account's labels (the Mailboxes' labels section), by id and name.
         var labels: [String: [NimbraCore.Label]] = [:]
@@ -695,7 +696,7 @@ nonisolated final class FakeEngine: MailEngine {
 
     func checkForChanges(accountId: String, cursor: String?) throws -> SyncResult {
         try record("check \(accountId) \(cursor ?? "-")", "checkForChanges")
-        let delay = state.withLock { $0.checkDelay }
+        let delay = state.withLock { $0.checkDelayByAccount[accountId] ?? $0.checkDelay }
         if delay > 0 { Thread.sleep(forTimeInterval: delay) }
         return state.withLock { state in
             state.changes.removeValue(forKey: accountId)
