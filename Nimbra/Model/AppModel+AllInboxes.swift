@@ -119,9 +119,8 @@ extension AppModel {
         } else if latest.hasMore {
             if let cached {
                 // A merged page keeps its cached tail only where the two ranges meet.
-                let known = Set(old.map(\.id))
-                let listed = old + cached.filter { !known.contains($0.id) }
-                updated += Self.olderThan(rows, listed: listed, whole: false)
+                // The device's copy is the newer one: mail read or moved elsewhere follows it.
+                updated += Self.olderThan(rows, listed: cached, whole: false)
             } else {
                 let known = Set(updated.map(\.id))
                 updated += old.filter { row in
@@ -131,7 +130,7 @@ extension AppModel {
         }
         if newer == nil { allInboxesParts[account] = part }
         let kept = keepingOutLeft(updated.sorted { $0.date > $1.date }, in: .allInboxes,
-                                  fresh: newer == nil && !part.hasMore, account: account)
+                                  fresh: newer == nil, account: account)
         listing.threads = (listing.threads.filter { $0.id.account != account } + kept)
             .sorted { $0.date > $1.date }
     }
@@ -193,7 +192,7 @@ extension AppModel {
                 }
                 let rows = byAccount[account] ?? []
                 mergeInboxPart(account, rows: rows.map { Self.thread($0, names: names) }, more: rows.count >= Int(perAccount),
-                               revision: revision, cached: cached[account] ?? [], into: &listing)
+                               revision: revision, cached: kept == nil ? nil : cached[account] ?? [], into: &listing)
             }
             updateAllInboxesPaging(&listing, limit: Int(perAccount))
             for count in page.unread where currentAccounts.contains(count.labelId) && (allInboxesParts[count.labelId]?.revision ?? 0) <= revision {

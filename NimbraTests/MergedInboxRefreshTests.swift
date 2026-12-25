@@ -212,6 +212,64 @@ struct MergedInboxRefreshTests {
         #expect(app.allInboxesListing?.threads.map(\.id.thread) == fresh.map(\.id))
     }
 
+    @Test func cachedRowsBeyondTheFirstPageFollowTheDevicesCopy() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        let app = Fixture.app(engine)
+        await app.start()
+        var rows = (1...45).map { index in
+            var row = Fixture.row("kept-\(index)", unread: true, at: 1_800_000_000 - Int64(index))
+            row.accountId = "i1"
+            return row
+        }
+        engine.state.withLock {
+            $0.allInboxes = rows
+            $0.allInboxesPageRows = Array(rows.prefix(30))
+        }
+        await app.showAllInboxes()
+        // On another device, one is read and one is archived, both past the first page.
+        rows[39].unread = false
+        rows.remove(at: 34)
+        engine.state.withLock { [rows] in $0.allInboxes = rows }
+        await app.refreshAllInboxes()
+        let listed = app.allInboxesListing?.threads ?? []
+        #expect(listed.map(\.id.thread) == rows.map(\.id))
+        #expect(listed.first { $0.id.thread == "kept-40" }?.isUnread == false)
+    }
+
+    @Test func aThreadThatLeftComesBackWithAReplyWhenItsAccountHasMorePages() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        let app = Fixture.app(engine)
+        await app.start()
+        let rows = (1...45).map { index in
+            var row = Fixture.row("kept-\(index)", at: 1_800_000_000 - Int64(index))
+            row.accountId = "i1"
+            return row
+        }
+        engine.state.withLock {
+            $0.allInboxes = rows
+            $0.allInboxesPageRows = Array(rows.prefix(30))
+        }
+        await app.showAllInboxes()
+        app.noteLeft(MailThread.ID(account: "i1", thread: "kept-1"), from: [.allInboxes])
+        // The server's list agrees that it left.
+        let left = Array(rows.dropFirst())
+        engine.state.withLock {
+            $0.allInboxes = left
+            $0.allInboxesPageRows = Array(left.prefix(30))
+        }
+        await app.refreshAllInboxes()
+        #expect(app.allInboxesListing?.threads.map(\.id.thread) == left.map(\.id))
+        // A reply brings it back.
+        var reply = Fixture.row("kept-1", unread: true, at: 1_800_000_001)
+        reply.accountId = "i1"
+        engine.state.withLock { [reply] in
+            $0.allInboxes = [reply] + left
+            $0.allInboxesPageRows = [reply] + left.prefix(29)
+        }
+        await app.refreshAllInboxes()
+        #expect(app.allInboxesListing?.threads.first?.id.thread == "kept-1")
+    }
+
     @Test func anAccountRemovedDuringAMergedRequestDoesNotReappear() async {
         let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
         let app = Fixture.app(engine)
