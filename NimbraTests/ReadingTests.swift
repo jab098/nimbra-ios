@@ -472,7 +472,9 @@ struct ReadingTests {
         await app.moveToInbox(inTrash)
         await app.moveToInbox(inSpam)
         await app.moveToInbox(archived)
-        #expect(engine.calls.suffix(3) == ["moveToInbox x trash", "moveToInbox y spam", "moveToInbox z done"])
+        // The launch files Sent copies in the background, whenever it gets to it.
+        let calls = engine.calls.filter { $0 != "fileSentCopies i1" }
+        #expect(calls.suffix(3) == ["moveToInbox x trash", "moveToInbox y spam", "moveToInbox z done"])
         #expect(app.thread(archived) == nil)
     }
 
@@ -487,7 +489,9 @@ struct ReadingTests {
         app.listings[done] = Listing(threads: [thread])
         app.listings[starred] = Listing(threads: [thread])
         let removal = try #require(await app.moveToInbox(id))
-        #expect(engine.calls.last == "moveToInbox z done")
+        // The launch files Sent copies in the background, whenever it gets to it.
+        let calls = engine.calls.filter { $0 != "fileSentCopies i1" }
+        #expect(calls.last == "moveToInbox z done")
         #expect(app.listings[done]?.threads.isEmpty == true)
         #expect(app.listings[starred]?.threads.map(\.id) == [id])
         #expect(app.toast?.text == "Moved to inbox")
@@ -505,7 +509,9 @@ struct ReadingTests {
         app.listings[inbox] = Listing(threads: [thread])
         app.listings[ListingKey(account: "i1", mailbox: .label(id: "L1"))] = Listing(threads: [thread])
         await app.moveToInbox(id)
-        #expect(engine.calls.last == "moveToInbox z inbox")
+        // The launch files Sent copies in the background, whenever it gets to it.
+        let calls = engine.calls.filter { $0 != "fileSentCopies i1" }
+        #expect(calls.last == "moveToInbox z inbox")
         #expect(app.listings[inbox]?.threads.map(\.id) == [id])
     }
 
