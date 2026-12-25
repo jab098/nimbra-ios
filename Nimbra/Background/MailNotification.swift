@@ -121,6 +121,17 @@ nonisolated struct MailNotification: Equatable, Sendable {
         return notes
     }
 
+    /// The arrival this notification represents while retrying from the same cursor.
+    func receipt(in result: SyncResult, feedAccount: Account.ID) -> NotificationStore.Receipt? {
+        if let thread {
+            guard let row = result.named.first(where: { $0.id == thread && ($0.accountId ?? feedAccount) == account }) else { return nil }
+            return .thread(id: id, timestampMs: row.timestampMs, messageCount: UInt64(row.messageCount))
+        }
+        let named = Set(result.named.map(\.id))
+        let summarized = Set(result.newUnreadInbox).union(result.newUnreadElsewhere).subtracting(named)
+        return .summary(id: id, count: result.moreNew, threads: summarized.sorted())
+    }
+
     /// A check's new mail split by where it came: the inbox's, and the mail filed in the
     /// user's own folders and labels (`newUnreadElsewhere`, only while Preferences notify
     /// about all folders) as a result of its own, named and counted as `newMail` shows it.

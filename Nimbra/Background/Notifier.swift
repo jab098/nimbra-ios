@@ -16,7 +16,8 @@ protocol Notifier: AnyObject {
     /// The system's prompt. Whether it was allowed.
     func requestPermission() async -> Bool
     /// Shows it now, or schedules it for its `fireDate`. Same id: replaces the one before.
-    func post(_ notification: MailNotification) async
+    @discardableResult
+    func post(_ notification: MailNotification) async -> Bool
     /// Ids of the notifications scheduled and not shown yet (the snoozes' returns).
     func pendingIDs() async -> [String]
     /// The notifications shown and still in Notification Center.
@@ -103,7 +104,8 @@ final class SystemNotifier: Notifier {
         (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }
 
-    func post(_ notification: MailNotification) async {
+    @discardableResult
+    func post(_ notification: MailNotification) async -> Bool {
         let content = UNMutableNotificationContent()
         content.title = notification.title
         content.subtitle = notification.subtitle
@@ -128,7 +130,13 @@ final class SystemNotifier: Notifier {
             content
         }
         let request = UNNotificationRequest(identifier: notification.id, content: shown, trigger: trigger)
-        try? await center.add(request)
+        do {
+            try await center.add(request)
+            return true
+        } catch {
+            PushLog.logger.notice("notification: system refused request (\((error as NSError).code, privacy: .public))")
+            return false
+        }
     }
 
     func pendingIDs() async -> [String] {

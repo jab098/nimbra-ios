@@ -80,6 +80,8 @@ extension AppModel {
         forgetCategories(id)
         forgetHeldDrafts(of: id)
         await reloadAccounts()
+        // MARK: Notifications: a check could have kept a cursor while this account was still listed.
+        notificationStore.forget(id)
         await forgetPush(id)
         if accounts.isEmpty {
             // The engine forgot the cards with the last account: the switch goes off too.

@@ -112,41 +112,80 @@ extension AppModel {
         isCheckingMail = true
         defer { isCheckingMail = false }
         guard let preferences = await engine(work: { $0.preferences() }) else { return }
+        let ids = accounts.map(\.id).filter { only?.contains($0) ?? true }
+        // A slow connection must not consume the time another account has to notify.
+        await withDiscardingTaskGroup { group in
+            for account in ids {
+                group.addTask { await self.checkForNewMail(in: account, preferences: preferences, canAsk: canAsk) }
+            }
+        }
+        await showOverduePushMail(preferences)
+    }
+
+    /// Each account owns its own cursor. The checks may run side by side, while the
+    /// notification state and cursor changes stay on the main actor.
+    private func checkForNewMail(in account: Account.ID, preferences: Preferences, canAsk: Bool) async {
+        guard !Task.isCancelled else { return }
         let store = notificationStore
-        for account in accounts.map(\.id) where only?.contains(account) ?? true {
-            if Task.isCancelled { break }
-            let cursor = store.cursor(account)
-            guard let result = await checkForChanges(account, cursor: cursor) else {
-                PushLog.logger.notice("check: an account failed")
-                continue
-            }
-            reached(account)
-            store.setCursor(result.cursor, for: account)
-            // The badge counts all folders: what is unread outside the inbox, kept for it.
-            if preferences.badgeAllFolders { await countUnreadElsewhere(account) }
-            if result.expired, let key = shownInbox(of: account) {
-                await refresh(key)
-            }
-            var notes = MailNotification.newMail(result, account: account, muted: isQuiet(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
-            // MARK: Push: a live Microsoft push shows this account's new inbox mail itself;
-            // what was filed in its own folders (Notify about: All folders) is the app's to show.
-            if pushShows(account), !notes.isEmpty {
-                let (inbox, elsewhere) = MailNotification.split(result)
-                holdForPush(inbox, account: account)
-                notes = MailNotification.newMail(elsewhere, account: account, muted: isQuiet(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
-            }
-            PushLog.logger.notice("check: \(notes.count, privacy: .public) to post, permission \(String(describing: self.notificationPermission), privacy: .public)")
-            guard !notes.isEmpty else { continue }
+        let cursor = store.cursor(account)
+        guard let result = await checkForChanges(account, cursor: cursor) else {
+            PushLog.logger.notice("check: an account failed")
+            return
+        }
+        // The blocking engine call can finish after its task was cancelled. Complete
+        // this result while the app still has time, rather than losing its cursor.
+        guard accounts.contains(where: { $0.id == account }) else { return }
+        reached(account)
+        var notificationResult = result
+        var notes = MailNotification.newMail(notificationResult, account: account, muted: isQuiet(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
+        // MARK: Push: a live Microsoft push shows this account's new inbox mail itself;
+        // what was filed in its own folders (Notify about: All folders) is the app's to show.
+        if pushShows(account), !notes.isEmpty {
+            let (inbox, elsewhere) = MailNotification.split(result)
+            holdForPush(inbox, account: account)
+            notificationResult = elsewhere
+            notificationResult.newUnreadInbox = []
+            notes = MailNotification.newMail(notificationResult, account: account, muted: isQuiet(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
+        }
+        PushLog.logger.notice("check: \(notes.count, privacy: .public) to post, permission \(String(describing: self.notificationPermission), privacy: .public)")
+        var allPosted = true
+        if !notes.isEmpty {
             switch notificationPermission {
             case .allowed:
-                for note in await withPictures(withheld(notes)) { await notifier.post(note) }
+                var posted = store.postedMail(account, since: cursor)
+                for note in notes {
+                    let receipt = note.receipt(in: notificationResult, feedAccount: account)
+                    if let receipt, posted.contains(receipt) { continue }
+                    let pictured = await withPicture(withheld(note))
+                    guard accounts.contains(where: { $0.id == account }) else { return }
+                    let accepted = await notifier.post(pictured)
+                    guard accounts.contains(where: { $0.id == account }) else { return }
+                    if accepted {
+                        if let receipt {
+                            posted.insert(receipt)
+                            store.setPostedMail(posted, since: cursor, for: account)
+                        }
+                    } else {
+                        allPosted = false
+                    }
+                }
             case .notAsked where canAsk && !store.asked:
                 isAskingForNotifications = true
             default:
                 break
             }
         }
-        await showOverduePushMail(preferences)
+        // Keep the old cursor after a refused post so the next check can retry it.
+        // Accepted posts are remembered until the cursor is committed.
+        guard accounts.contains(where: { $0.id == account }) else { return }
+        if allPosted { store.setCursor(result.cursor, for: account) }
+        // Recovery and badge updates are independent of posting the notifications.
+        if result.expired, let key = shownInbox(of: account) {
+            await refresh(key)
+        }
+        guard !Task.isCancelled, accounts.contains(where: { $0.id == account }) else { return }
+        // The badge counts all folders: what is unread outside the inbox, kept for it.
+        if preferences.badgeAllFolders { await countUnreadElsewhere(account) }
     }
 
     /// What changed on `account`'s server since `cursor`. Offline, the network is woken
@@ -244,23 +283,15 @@ extension AppModel {
     /// where an encrypted message has only its outer subject and no words, so a thread not
     /// kept here shows as it is. One kept here that has an encrypted message, or that cannot
     /// be read, shows neither. Disk.
-    func withheld(_ notes: [MailNotification]) async -> [MailNotification] {
-        var shown: [MailNotification] = []
-        for note in notes {
-            guard let thread = note.thread else {
-                shown.append(note)
-                continue
-            }
-            let account = note.account
-            let kept = await readKept(thread, account: account)
-            let reading: MailNotification.Reading = switch kept {
-            case .none: .unknown
-            case .some(nil): .clear
-            case .some(let kept): MailNotification.Reading(kept)
-            }
-            shown.append(note.withholding(reading))
+    private func withheld(_ note: MailNotification) async -> MailNotification {
+        guard let thread = note.thread else { return note }
+        let kept = await readKept(thread, account: note.account)
+        let reading: MailNotification.Reading = switch kept {
+        case .none: .unknown
+        case .some(nil): .clear
+        case .some(let kept): MailNotification.Reading(kept)
         }
-        return shown
+        return note.withholding(reading)
     }
 
     /// What the store lists, a snooze's return and mail shown from the inbox kept here: its
