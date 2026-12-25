@@ -8,13 +8,6 @@ import Synchronization
 /// order and with their rule (none for mail whose authentication failed; a brand logo only
 /// for mail that passed DMARC). Nothing found: the notification shows as before.
 extension AppModel {
-    /// `notes`, each with its sender's picture when there is one.
-    func withPictures(_ notes: [MailNotification]) async -> [MailNotification] {
-        var pictured: [MailNotification] = []
-        for note in notes { pictured.append(await withPicture(note)) }
-        return pictured
-    }
-
     /// `note` with its sender's picture when there is one.
     func withPicture(_ note: MailNotification) async -> MailNotification {
         guard let sender = note.sender, note.picture == nil, sender.authenticity != .fail else { return note }
